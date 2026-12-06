@@ -1,19 +1,21 @@
 /**
- * Keeps pixel art crisp: every source pixel is drawn as a whole number of screen pixels,
- * on any phone. The size is the closest whole multiple of the picture to the size the layout wants.
+ * Pixel art is never smoothed, and every picture in the app uses the SAME scale:
+ * one art pixel is drawn as a whole number of screen pixels, identical for all images.
+ *
+ * PIXEL is how many CSS pixels one art pixel should take up. 2 means a 42x42 picture shows at 84 px.
+ * On each phone it is rounded to a whole number of real screen pixels, so pixels stay perfectly square.
+ * Change this one number to make all your art bigger or smaller.
  */
-const wanted = (img: HTMLImageElement): number =>
-  img.closest('.art-box') ? 84 : img.closest('.ico') ? 36 : img.classList.contains('tiny') ? 16 : 0;
+export const PIXEL = 2;
 
 export function fit(img: HTMLImageElement) {
   const w = img.naturalWidth;
   const h = img.naturalHeight;
-  const target = wanted(img);
-  if (!w || !h || !target) return;
+  if (!w || !h) return;
   const dpr = window.devicePixelRatio || 1;
-  const n = Math.max(1, Math.round((target * dpr) / Math.max(w, h)));
-  img.style.width = `${(w * n) / dpr}px`;
-  img.style.height = `${(h * n) / dpr}px`;
+  const k = Math.max(1, Math.round(PIXEL * dpr)); // screen pixels per art pixel
+  img.style.width = `${(w * k) / dpr}px`;
+  img.style.height = `${(h * k) / dpr}px`;
 }
 
 export function fitAll(root: ParentNode = document) {
