@@ -1,7 +1,7 @@
 import type { Part, Step } from '../types';
 
 export const PART_INFO: Record<Part, { title: string; blurb: string }> = {
-  her: { title: 'About her', blurb: 'Answered by you before the reveal. It fills the first rewards and quests.' },
+  her: { title: 'Your setup', blurb: 'Tell the app what you love. It helps Birk pick rewards you will enjoy. Skip anything.' },
   me: { title: 'For me', blurb: 'Answered by her on first launch. A short, friendly set. Skip anything.' },
   you: { title: 'Your side', blurb: 'Your rewards, your own habits and the gift details.' },
 };
@@ -47,4 +47,34 @@ export const STEPS: Step[] = [
   { id: 'you_date', part: 'you', type: 'date', title: 'When is the reveal?' },
 ];
 
-export const stepsFor = (part: Part) => STEPS.filter((s) => s.part === part);
+/** The same questions, worded for Lovisa to answer herself. */
+const ASK: Record<string, { title: string; hint?: string }> = {
+  her_worlds: { title: 'Which fantasy worlds, books or series do you love most?', hint: 'Up to three, separated by commas.' },
+  her_games: { title: 'Which games do you love?', hint: 'Separate with commas.' },
+  her_mascot: { title: 'Is there a character that could be your mascot?' },
+  her_films: { title: 'What do you love for a cozy night in?' },
+  her_music: { title: 'Which songs or artists do you dance to?', hint: 'Separate with commas.' },
+  her_xmas: { title: 'What do you love about Christmas?' },
+  her_colour: { title: 'Which colour do you love?' },
+  her_dreams: { title: 'Which places or new things do you dream of trying?', hint: 'Separate with commas.' },
+  her_move: { title: 'Which kinds of movement do you enjoy?' },
+  her_limits: { title: 'Is there anything that limits your movement?', hint: 'This keeps every goal achievable.' },
+  her_cook: { title: 'Which meals do you enjoy cooking?', hint: 'Separate with commas.' },
+  her_comfort: { title: 'Which foods or drinks do you use for comfort?', hint: 'This decides how gently the drain questions are worded.' },
+  her_unwind: { title: 'How do you unwind?' },
+  her_rewards: { title: 'Which kinds of rewards make you light up?' },
+  her_surprise: { title: 'Do you prefer to choose a reward or be surprised?' },
+  her_words: { title: 'Are there words that would feel judgy to you?', hint: 'The app will never use them.' },
+  her_pressure: { title: 'What would make you say “this feels like pressure”?', hint: 'The app will steer away from these.' },
+};
+/** From "For me", only the questions that make sense now that Birk sees the answers. */
+const ME_KEEP = ['me_goals', 'me_time', 'me_drain', 'me_name', 'me_wish'];
+
+/** Lovisa answers one combined setup. The other parts are no longer asked in the app. */
+export const stepsFor = (part: Part): Step[] =>
+  part === 'her'
+    ? [
+        ...STEPS.filter((s) => s.part === 'her').map((s) => ({ ...s, ...ASK[s.id] })),
+        ...ME_KEEP.map((id) => STEPS.find((s) => s.id === id)!),
+      ]
+    : [];

@@ -28,6 +28,8 @@ export interface State {
   history: { date: string; total: number }[];
   setup: { answers: Answers; done: Record<Part, boolean>; dismissed: string[] };
   settings: { sound: boolean; haptics: boolean; dayOffset: number };
+  /** Milliseconds of the last change, used to decide whether this phone or the cloud copy is newer. */
+  updatedAt: number;
 }
 
 const fresh = (): State => ({
@@ -43,9 +45,25 @@ const fresh = (): State => ({
   history: [],
   setup: { answers: {}, done: { her: false, me: false, you: false }, dismissed: [] },
   settings: { sound: true, haptics: true, dayOffset: 0 },
+  updatedAt: 0,
 });
 
 export let S: State = fresh();
+
+/** Set by the cloud sync so every save is also uploaded. */
+let saveHook: (() => void) | null = null;
+export const onSave = (fn: () => void) => { saveHook = fn; };
+
+/** Rewards that Birk added in the admin page. Not part of her saved data. */
+let adminRewards: Reward[] = [];
+export const setAdminRewards = (r: Reward[]) => { adminRewards = r; };
+
+/** Replace this phone's data with the cloud copy. */
+export function adoptRemote(data: unknown) {
+  if (!isObj(data) || data.v !== 1) return;
+  S = merge(fresh(), data);
+  rollover();
+}
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 
@@ -71,6 +89,8 @@ export function load() {
 }
 
 export function save() {
+  S.updatedAt = Date.now();
+  saveHook?.();
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
   } catch {
@@ -130,7 +150,7 @@ export function activeQuestions() {
   return QUESTIONS.filter((q) => !(q.id in map) || !off || off[map[q.id]] !== false);
 }
 
-export const allRewards = (): Reward[] => [...REWARDS, ...S.extraRewards];
+export const allRewards = (): Reward[] => [...REWARDS, ...S.extraRewards, ...adminRewards];
 
 export function questActive(q: Quest): boolean {
   if (q.tag !== 'seasonal') return true;

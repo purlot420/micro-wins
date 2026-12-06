@@ -8,7 +8,7 @@ const short = (t: string) => t.replace(/^Did you |\?$/g, '');
 export function tonight(): string {
   const qs = activeQuestions();
   const welcome =
-    !S.setup.done.her && !S.setup.done.me && !S.setup.done.you
+    !S.setup.done.her
       ? `<div class="card welcome"><b>Welcome to Micro Wins</b><p class="sub">A two-minute setup makes the rewards and quests fit you.</p><button class="btn" data-go="us">Start setup</button></div>`
       : '';
 

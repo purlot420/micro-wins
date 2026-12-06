@@ -1,7 +1,7 @@
 import './style.css';
 import {
   S, load, save, rollover, activeQuestions, answer, back, restartDay, collect, logQuest, claimQuest, redeem,
-  markEnjoyed, acceptIdea, dismissIdea, setAnswer, finishPart, setSetting, exportBackup, importBackup, resetAll,
+  markEnjoyed, setAnswer, finishPart, setSetting, exportBackup, importBackup, resetAll,
   streakNow, todayKey, allRewards, claimable,
 } from './state';
 import { stepsFor } from './data/setup';
@@ -13,7 +13,10 @@ import { quests } from './screens/quests';
 import { guide } from './screens/guide';
 import { rewards } from './screens/rewards';
 import { trophies } from './screens/trophies';
-import { us, ideas, isEmpty } from './screens/us';
+import { us, isEmpty } from './screens/us';
+import { gate, loginForm } from './screens/gate';
+import { admin, adminClick, loadAdmin, onAdminChange } from './screens/admin';
+import { adminSession, cachedRewards, getRole, login, logout, refreshAdminRewards, setRole, startLovisa } from './cloud';
 import { sfx, setMusic, unlockAudio } from './fx/sound';
 import { haptic } from './fx/haptics';
 import { enter, pop, countUp, burst, burstFrom, bounceIn } from './fx/tween';
@@ -32,6 +35,8 @@ const TABS: [Tab, string, string][] = [
 
 let busy = false;
 let toastTimer: number | undefined;
+/** Which part of the app is showing: the who-are-you screen, Birk's sign-in, Lovisa's app, or the admin page. */
+let mode: 'gate' | 'login' | 'lovisa' | 'admin' = 'gate';
 
 function toast(msg: string) {
   const el = $('toast');
@@ -45,13 +50,24 @@ function header() {
   $('wallet').textContent = String(S.wallet);
   $('streak').textContent = String(streakNow());
   const name = (S.setup.answers.me_name as string | undefined)?.trim();
-  $('hello').textContent = name ? `Hi ${name}!` : 'Hi there!';
+  $('hello').textContent = `Hi ${name || 'Lovisa'}!`;
   $('dateline').textContent = new Date(todayKey().replace(/-/g, '/')).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
 }
 
 function render(opts: { animate?: boolean; keepScroll?: boolean } = {}) {
   const screen = $('screen');
   const top = screen.scrollTop;
+  document.body.dataset.mode = mode;
+  if (mode !== 'lovisa') {
+    screen.innerHTML = mode === 'gate' ? gate() : mode === 'login' ? loginForm() : admin();
+    screen.scrollTop = opts.keepScroll ? top : 0;
+    $('nav').innerHTML = '';
+    if (mode === 'admin') {
+      $('hello').textContent = 'Hi Birk!';
+      $('dateline').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+    }
+    return;
+  }
   header();
   screen.innerHTML = VIEWS[ui.tab]();
   screen.scrollTop = opts.keepScroll ? top : 0;
@@ -124,10 +140,11 @@ function wizNext() {
   finishPart(w.part);
   const back = w.returnTo;
   ui.wiz = back ? { part: back.part, i: back.i } : null;
+  if (!back) ui.tab = 'tonight';
   sfx('quest_claim');
   haptic('success');
   render();
-  if (!back) toast(ideas().length ? 'Saved. Check your suggested rewards.' : 'Saved.');
+  if (!back) toast('All set. Birk can now pick rewards for you.');
 }
 
 /* ---------- clicks ---------- */
@@ -137,6 +154,15 @@ document.addEventListener('click', (e) => {
   const el = (e.target as HTMLElement).closest<HTMLElement>('button, [data-go]');
   if (!el) return;
   const d = el.dataset;
+
+  /* who is using the app */
+  if (d.act === 'pick-lovisa') return void enterLovisa();
+  if (d.act === 'pick-birk') return void enterBirk();
+  if (d.act === 'gate-back') { mode = 'gate'; return render(); }
+  if (d.act === 'logout') return void leaveAdmin();
+  if (d.act === 'switch-user') { setRole(null); mode = 'gate'; return render(); }
+  if (mode === 'admin') return void adminClick(el);
+  if (mode !== 'lovisa') return;
 
   if (d.go) return go(d.go as Tab);
   if (d.ans) return onAnswer(el, d.ans as 'yes' | 'no');
@@ -172,12 +198,6 @@ document.addEventListener('click', (e) => {
     if (k === 'haptics' && S.settings.haptics) haptic('medium');
     return render({ keepScroll: true, animate: false });
   }
-  if (d.idea) {
-    const idea = ideas().find((i) => i.id === d.idea);
-    if (idea) { acceptIdea(idea); sfx('toast'); haptic('light'); toast(`${idea.emoji} Added to the shop`); }
-    return render({ keepScroll: true, animate: false });
-  }
-  if (d.skipidea) { dismissIdea(d.skipidea); return render({ keepScroll: true, animate: false }); }
 
   /* wizard */
   if (d.wiz) {
@@ -272,16 +292,86 @@ document.addEventListener('input', (e) => {
   }
 });
 
+/* ---------- who is using the app ---------- */
+const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+
+async function enterLovisa() {
+  setRole('lovisa');
+  $('screen').innerHTML = '<p class="sub center">Opening…</p>';
+  // Wait briefly for her saved data from the cloud, but never block her if the network is slow.
+  const err = await Promise.race([startLovisa(), sleep(4000).then(() => null)]);
+  mode = 'lovisa';
+  if (!S.setup.done.her) {
+    // Her first screen is the setup form.
+    const steps = stepsFor('her');
+    const firstOpen = steps.findIndex((s) => isEmpty(S.setup.answers[s.id]));
+    ui.tab = 'us';
+    ui.wiz = { part: 'her', i: Math.max(0, firstOpen) };
+  }
+  render();
+  if (err) toast('Could not reach the cloud. Your progress is saved on this phone for now.');
+  void refreshAdminRewards().then((ok) => { if (ok && mode === 'lovisa' && !ui.wiz) render({ keepScroll: true, animate: false }); });
+}
+
+async function enterBirk() {
+  setRole('birk');
+  if (await adminSession()) {
+    mode = 'admin';
+    render();
+    void loadAdmin();
+  } else {
+    mode = 'login';
+    render();
+    $('login-email').focus();
+  }
+}
+
+async function leaveAdmin() {
+  await logout();
+  setRole(null);
+  mode = 'gate';
+  render();
+}
+
+document.addEventListener('submit', async (e) => {
+  if ((e.target as HTMLElement).id !== 'login-form') return;
+  e.preventDefault();
+  const btn = $('login-btn') as HTMLButtonElement;
+  const out = $('login-err');
+  btn.disabled = true;
+  btn.textContent = 'Signing in…';
+  out.textContent = '';
+  const err = await login(($('login-email') as HTMLInputElement).value, ($('login-pass') as HTMLInputElement).value);
+  if (err) {
+    out.textContent = err;
+    btn.disabled = false;
+    btn.textContent = 'Sign in';
+    return;
+  }
+  mode = 'admin';
+  render();
+  void loadAdmin();
+});
+
+onAdminChange(() => { if (mode === 'admin') render({ keepScroll: true, animate: false }); });
+
 /* ---------- boot ---------- */
 function boot() {
   load();
+  cachedRewards();
   const problems = checkOrder(QUESTIONS);
   if (problems.length) console.warn('Question order:', problems.join('; '));
   $('ticker').innerHTML = [...MOTIVATORS, ...MOTIVATORS].map((m) => `<span>${esc(m)}</span>`).join('');
   render();
   bounceIn(document.querySelector('.topbar'));
+  const role = getRole();
+  if (role === 'lovisa') void enterLovisa();
+  else if (role === 'birk') void enterBirk();
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) { rollover(); render({ animate: false, keepScroll: true }); }
+    if (document.hidden || mode !== 'lovisa') return;
+    rollover();
+    render({ animate: false, keepScroll: true });
+    void refreshAdminRewards().then((ok) => { if (ok && mode === 'lovisa' && !ui.wiz) render({ animate: false, keepScroll: true }); });
   });
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});

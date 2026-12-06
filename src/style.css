@@ -170,3 +170,21 @@ label.l { display: block; font-weight: 800; margin-bottom: 6px; }
   .ticker-track { animation: none; }
   .bar i, .switch, .switch i { transition: none; }
 }
+
+/* who-are-you, sign-in and admin */
+.gate { display: grid; gap: 14px; justify-items: stretch; text-align: center; padding-top: 12vh; }
+.gate form { text-align: left; }
+.gate .big-emoji { line-height: 1; }
+.err { color: var(--drain); min-height: 1em; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stats .card { padding: 12px 6px; }
+.bars { display: flex; align-items: flex-end; gap: 4px; height: 92px; }
+.barcol { flex: 1; display: grid; justify-items: center; align-content: end; gap: 4px; height: 100%; }
+.barcol i { display: block; width: 100%; border-radius: 5px 5px 2px 2px; background: linear-gradient(var(--accent), var(--gold)); }
+.barcol i.none { background: var(--line); }
+.barcol span { font-size: 9px; color: var(--muted); }
+select.field { appearance: auto; }
+body[data-mode='gate'] .topbar, body[data-mode='gate'] .ticker,
+body[data-mode='login'] .topbar, body[data-mode='login'] .ticker,
+body[data-mode='admin'] .ticker, body[data-mode='admin'] .wallet,
+body[data-mode='gate'] .nav, body[data-mode='login'] .nav, body[data-mode='admin'] .nav { display: none; }

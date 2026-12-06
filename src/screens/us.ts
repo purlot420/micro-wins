@@ -5,7 +5,7 @@ import { suggestRewards } from '../data/suggest';
 import { art } from '../assets';
 import { esc, fmt, ui } from '../ui';
 
-const PARTS: Part[] = ['her', 'me', 'you'];
+const PARTS: Part[] = ['her'];
 const SWATCHES = ['#6B4DF5', '#E8566F', '#16A97F', '#FFB52E', '#2D9CDB', '#D6609F'];
 
 export const isEmpty = (v: any): boolean =>
@@ -32,14 +32,8 @@ export function us(): string {
       <div class="bar" style="margin-top:8px"><i style="width:${Math.round((n / total) * 100)}%"></i></div><span class="sub">${n} of ${total} answered${done ? ' · done' : ''}</span></div>
       <button class="buy sure" data-wiz="${p}">${label}</button></div>`;
   }).join('');
-  const list = ideas();
-  const sugg = list.length
-    ? `<div><div class="eyebrow" style="margin-bottom:8px">Suggested rewards</div><p class="sub" style="margin-bottom:8px">Made from your answers. Add the ones you like to the shop.</p>
-      ${list.map((r) => `<div class="row"><div class="ico">${art(`reward_${r.id}`, r.emoji)}</div><div class="t"><b>${esc(r.name)}</b><span>${esc(r.desc)} · ${fmt(r.cost)} pts</span></div>
-        <div class="stack"><button class="buy" data-idea="${esc(r.id)}">Add</button><button class="link" data-skipidea="${esc(r.id)}">Not now</button></div></div>`).join('')}</div>`
-    : '';
-  return `<div><h2>Make it ours</h2><p class="sub">Answer a few questions and the app fills the shop with things she loves. Change any answer later.</p></div>
-    ${cards}${sugg}${settings()}`;
+  return `<div><h2>Make it ours</h2><p class="sub">Answer a few questions and Birk can fill the shop with things you love. He can see your answers and progress. Change any answer later.</p></div>
+    ${cards}${settings()}`;
 }
 
 function settings(): string {
@@ -52,6 +46,7 @@ function settings(): string {
       <button class="btn ghost" style="margin-top:8px" data-act="restore">Restore</button><p class="sub" id="backup-msg">${esc(ui.backupMsg)}</p></div>` : ''}
     <div class="row setting"><div class="t"><b>Test mode</b><span>Skip ahead a day to try streaks and quests. Day +${S.settings.dayOffset}</span></div>
       <div class="stack"><button class="buy" data-act="next-day">Next day</button><button class="link" data-act="reset-days">Reset</button></div></div>
+    <div class="row setting"><div class="t"><b>Switch user</b><span>Go back to the Lovisa / Birk screen</span></div><button class="buy" data-act="switch-user">Switch</button></div>
     <div class="row setting"><div class="t"><b>Start over</b><span>Erases points and answers on this phone</span></div><button class="buy" data-act="reset">${ui.buying === '__reset' ? 'Confirm' : 'Reset'}</button></div></div>`;
 }
 
