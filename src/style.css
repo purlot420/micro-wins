@@ -188,3 +188,6 @@ body[data-mode='gate'] .topbar, body[data-mode='gate'] .ticker,
 body[data-mode='login'] .topbar, body[data-mode='login'] .ticker,
 body[data-mode='admin'] .ticker, body[data-mode='admin'] .wallet,
 body[data-mode='gate'] .nav, body[data-mode='login'] .nav, body[data-mode='admin'] .nav { display: none; }
+
+/* pixel art stays sharp instead of being smoothed when scaled up */
+img.art { image-rendering: pixelated; }

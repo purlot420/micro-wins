@@ -19,6 +19,7 @@ import { admin, adminClick, loadAdmin, onAdminChange } from './screens/admin';
 import { adminSession, cachedRewards, getRole, login, logout, refreshAdminRewards, setRole, startLovisa } from './cloud';
 import { sfx, setMusic, unlockAudio } from './fx/sound';
 import { haptic } from './fx/haptics';
+import { fitAll } from './fx/pixel';
 import { enter, pop, countUp, burst, burstFrom, bounceIn } from './fx/tween';
 import type { Part } from './types';
 
@@ -74,6 +75,7 @@ function render(opts: { animate?: boolean; keepScroll?: boolean } = {}) {
   $('nav').innerHTML = TABS.map(
     ([k, label, icon]) => `<button data-go="${k}"${ui.tab === k ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>${label}${k === 'quests' && claimable().length ? '<i class="dot"></i>' : ''}</button>`,
   ).join('');
+  fitAll(screen);
   if (opts.animate !== false) enter(screen);
   const big = document.getElementById('total-big') ?? document.getElementById('got-big');
   if (big && opts.animate !== false) countUp(big, Number(big.dataset.to), '+', () => sfx('points_tick', { rate: 1 + Math.random() * 0.4, vary: false }));
