@@ -137,31 +137,31 @@ Total: **15 sounds** in use.
 Name the file `frame_<name>.png` and put it in `public/assets/img/`. The matching part of the app switches from the
 plain CSS look to your frame. No code change needed. Any part without a file keeps the plain look.
 
-How a frame works (a 9-slice): the picture is cut into 9 pieces. The 4 corners stay exactly as drawn, the 4 edges
-**repeat** to fit the box (so draw edges that tile along their length, a plain line works best), and the middle is filled.
-Pixels never get stretched, so they stay perfectly square.
+How a frame works (a 9-slice): the picture is cut into 9 pieces by the **border** number. The 4 corners (border x border)
+stay exactly as drawn. The 4 edges stretch along the side to fit the box. The middle is filled.
 
-- Draw a square canvas of **(2 x border + 4)** pixels: 12x12 for a border of 4, 10x10 for a border of 3.
-- Keep the middle (the inside of the box) a flat colour. Text and icons sit on top of it.
-- Corners go in the outer corners, exactly `border` pixels square.
-- Parts of the frame can be transparent (for example a nav frame with only a top edge).
-- The border thickness is fixed per frame. It is in the table. To change one, edit `FRAMES` in `src/frames.ts`.
-- Text colours still come from the app's theme. If your frames are light, tell me and I'll set dark text.
+- Draw a square canvas of **(2 x border + 4)** pixels or bigger: 20x20 for a border of 8, 10x10 for a border of 3.
+- Put all the detail in the **corners**. Rounded corners live in the border x border corner squares.
+- Draw the **edges as plain lines** (for example a 2-pixel outline). They are stretched, so patterns would get distorted.
+- Keep the middle a flat colour. Text and icons sit on top of it. Areas outside rounded corners should be transparent.
+- The border is fixed per frame (table below). To change one, edit `FRAMES` in `src/frames.ts`.
+- Text colours still come from the app theme. If your frames are light, tell me and I will set dark text.
 
-| File | Where it is used | Border | Canvas | Typical box on a phone (screen px) |
+| File | Where it is used | Border | Canvas (min) | Typical box on a phone (screen px) |
 | --- | --- | --- | --- | --- |
-| `frame_card.png` | Cards: the setup card, welcome card, question card, stat tiles | 4 | 12x12 | 354 wide, 80 to 300 tall |
-| `frame_row.png` | List rows: rewards, quests, settings, trophies | 4 | 12x12 | 354 x 68 |
-| `frame_button.png` | Main buttons: Collect points, Start, Add reward | 4 | 12x12 | 354 x 50 |
-| `frame_button_ghost.png` | Secondary buttons: Back, Redo, Add another | 4 | 12x12 | 354 x 50 |
-| `frame_buy.png` | Small gold buttons: price, Confirm, Open, Next day | 3 | 10x10 | 70 x 36 |
-| `frame_answer.png` | The "Not today" / "No" answer button | 4 | 12x12 | 172 x 54 |
-| `frame_answer_yes.png` | The "Yes!" answer button | 4 | 12x12 | 172 x 54 |
-| `frame_field.png` | Text boxes | 4 | 12x12 | 354 x 48 |
-| `frame_chip.png` | The streak and points chips at the top | 3 | 10x10 | 60 x 30 |
+| `frame_card.png` | Cards: setup, welcome, question, stat tiles | 8 | 20x20 | 354 wide, 80 to 300 tall |
+| `frame_row.png` | List rows: rewards, quests, settings, trophies | 8 | 20x20 | 354 x 68 |
+| `frame_button.png` | Main buttons: Collect points, Start | 8 | 20x20 | 354 x 50 |
+| `frame_button_ghost.png` | Secondary buttons: Back, Redo | 8 | 20x20 | 354 x 50 |
+| `frame_buy.png` | Small gold buttons: price, Confirm, Open | 3 | 10x10 | 70 x 36 |
+| `frame_answer.png` | The "Not today" / "No" button | 8 | 20x20 | 172 x 54 |
+| `frame_answer_yes.png` | The "Yes!" button | 8 | 20x20 | 172 x 54 |
+| `frame_field.png` | Text boxes | 8 | 20x20 | 354 x 48 |
+| `frame_chip.png` | Streak and points chips at the top | 3 | 10x10 | 60 x 30 |
 | `frame_nav.png` | The bottom tab bar | 4 | 12x12 | 390 x 58 |
-| `frame_toast.png` | The pop-up message at the bottom | 4 | 12x12 | 358 x 45 |
-| `frame_artbox.png` | The square behind the question picture | 3 | 10x10 | 96 x 96 |
+| `frame_toast.png` | The pop-up message | 8 | 20x20 | 358 x 45 |
+| `frame_artbox.png` | Square behind the question picture | 3 | 10x10 | 96 x 96 |
 
-A frame's border takes space from the box, so rows and buttons grow a little taller than before.
-Start with `frame_card.png` and `frame_button.png`, since they appear on almost every screen.
+Small parts (buy, chip, artbox) and the nav bar keep thin borders because they are too short for 8-pixel corners.
+A frame border takes space from the box, so boxes grow a little taller than before.
+Start with `frame_card.png` and `frame_button.png`.

@@ -6,20 +6,20 @@ import { PIXEL } from './fx/pixel';
  * switches from its plain CSS look to your frame. Nothing to change in code.
  *
  * `slice` is the thickness of the frame's edge in ART pixels (the border you draw).
- * The frame is cut into 9 pieces: 4 corners stay as drawn, the 4 edges repeat, the middle is filled.
+ * The frame is cut into 9 pieces: 4 corners stay as drawn, the 4 edges stretch along the side, the middle is filled.
  */
 export const FRAMES: Record<string, { sel: string; slice: number }> = {
-  card: { sel: '.card', slice: 4 },
-  row: { sel: '.row', slice: 4 },
-  button: { sel: '.btn:not(.ghost)', slice: 4 },
-  button_ghost: { sel: '.btn.ghost', slice: 4 },
+  card: { sel: '.card', slice: 8 },
+  row: { sel: '.row', slice: 8 },
+  button: { sel: '.btn:not(.ghost)', slice: 8 },
+  button_ghost: { sel: '.btn.ghost', slice: 8 },
   buy: { sel: '.buy', slice: 3 },
-  answer: { sel: '.ans:not(.yes)', slice: 4 },
-  answer_yes: { sel: '.ans.yes', slice: 4 },
-  field: { sel: '.field', slice: 4 },
+  answer: { sel: '.ans:not(.yes)', slice: 8 },
+  answer_yes: { sel: '.ans.yes', slice: 8 },
+  field: { sel: '.field', slice: 8 },
   chip: { sel: '.chip', slice: 3 },
   nav: { sel: '.nav', slice: 4 },
-  toast: { sel: '.toast', slice: 4 },
+  toast: { sel: '.toast', slice: 8 },
   artbox: { sel: '.art-box', slice: 3 },
 };
 
@@ -32,7 +32,7 @@ export function applyFrames() {
       const p = imgPath(`frame_${name}`);
       if (!p) return '';
       const w = `${(f.slice * k) / dpr}px`;
-      return `${f.sel}{border:${w} solid transparent;border-image:url("${p}") ${f.slice} fill / ${w} / 0 repeat;border-radius:0;background:none;box-shadow:none;image-rendering:pixelated}`;
+      return `${f.sel}{border:${w} solid transparent;border-image:url("${p}") ${f.slice} fill / ${w} / 0 stretch;border-radius:0;background:none;box-shadow:none;image-rendering:pixelated}`;
     })
     .join('');
   let el = document.getElementById('frame-css');
