@@ -2,7 +2,7 @@ import { addDays, dkey, type Redeemed } from '../state';
 import { QUESTS } from '../data/quests';
 import { stepsFor } from '../data/setup';
 import { suggestRewards } from '../data/suggest';
-import { addRewardRow, deleteRewardRow, fetchPlayers, fetchRewardRows, type PlayerRow, type RewardRow } from '../cloud';
+import { addRewardRow, deleteRewardRow, fetchPlayers, fetchRewardRows, wipeAll, type PlayerRow, type RewardRow } from '../cloud';
 import { esc, fmt } from '../ui';
 
 type ATab = 'overview' | 'rewards' | 'answers';
@@ -16,8 +16,9 @@ const adm: {
   players: PlayerRow[];
   rewards: RewardRow[];
   confirmDel: string | null;
+  confirmWipe: boolean;
   dismissed: string[];
-} = { tab: 'overview', loading: false, error: '', notice: '', players: [], rewards: [], confirmDel: null, dismissed: [] };
+} = { tab: 'overview', loading: false, error: '', notice: '', players: [], rewards: [], confirmDel: null, confirmWipe: false, dismissed: [] };
 
 try {
   adm.dismissed = JSON.parse(localStorage.getItem(DISMISS_KEY) ?? '[]');
@@ -72,7 +73,15 @@ export function admin(): string {
   if (adm.loading && !adm.players.length && !adm.rewards.length) return `${head}<p class="sub center">Loading…</p>`;
   const p = adm.players[0];
   const body = adm.tab === 'rewards' ? rewardsTab(p) : !p ? noData() : adm.tab === 'answers' ? answersTab(p) : overview(p);
-  return head + body;
+  return head + body + (adm.tab === 'overview' ? dangerZone() : '');
+}
+
+function dangerZone(): string {
+  return `<div><div class="eyebrow" style="margin-bottom:8px">Danger zone</div>
+    <div class="row"><div class="t"><b>Wipe Lovisa's data</b>
+      <span>${adm.confirmWipe ? 'This erases her points, streak, answers and history, here and on her phone the next time she opens the app. Rewards you added stay. It cannot be undone.' : 'Start her over from zero. Rewards you added stay.'}</span></div>
+      <button class="buy${adm.confirmWipe ? ' sure' : ''}" data-act="a-wipe">${adm.confirmWipe ? 'Yes, wipe' : 'Wipe'}</button></div>
+    ${adm.confirmWipe ? '<button class="link center-link" data-act="a-wipe-cancel" style="margin-top:8px">Cancel</button>' : ''}</div>`;
 }
 
 const noData = () => `<div class="card center"><b>No data yet</b><p class="sub">Nothing has come from Lovisa's phone yet. Once she opens the app and taps Lovisa, her progress shows up here.</p></div>`;
@@ -165,11 +174,30 @@ export async function adminClick(el: HTMLElement): Promise<boolean> {
   if (d.atab) {
     adm.tab = d.atab as ATab;
     adm.confirmDel = null;
+    adm.confirmWipe = false;
     adm.notice = '';
     redraw();
     return true;
   }
   if (d.act === 'a-refresh') {
+    await loadAdmin();
+    return true;
+  }
+  if (d.act === 'a-wipe-cancel') {
+    adm.confirmWipe = false;
+    redraw();
+    return true;
+  }
+  if (d.act === 'a-wipe') {
+    if (!adm.confirmWipe) {
+      adm.confirmWipe = true;
+      redraw();
+      return true;
+    }
+    adm.confirmWipe = false;
+    const err = await wipeAll();
+    adm.error = err ? `${err}. Run the wipe setup SQL in Supabase first.` : '';
+    adm.notice = err ? '' : 'Wiped. Her phone resets the next time she opens the app.';
     await loadAdmin();
     return true;
   }

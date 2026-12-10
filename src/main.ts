@@ -16,7 +16,7 @@ import { trophies } from './screens/trophies';
 import { us, isEmpty } from './screens/us';
 import { gate, loginForm } from './screens/gate';
 import { admin, adminClick, loadAdmin, onAdminChange } from './screens/admin';
-import { adminSession, cachedRewards, getRole, login, logout, refreshAdminRewards, setRole, startLovisa } from './cloud';
+import { adminSession, cachedRewards, checkReset, getRole, login, logout, refreshAdminRewards, setRole, startLovisa } from './cloud';
 import { sfx, setMusic, unlockAudio } from './fx/sound';
 import { haptic } from './fx/haptics';
 import { fitAll } from './fx/pixel';
@@ -298,19 +298,21 @@ document.addEventListener('input', (e) => {
 /* ---------- who is using the app ---------- */
 const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 
+/** Her first screen is the setup form, until she has finished it. */
+function firstRun() {
+  if (S.setup.done.her) return;
+  const firstOpen = stepsFor('her').findIndex((s) => isEmpty(S.setup.answers[s.id]));
+  ui.tab = 'us';
+  ui.wiz = { part: 'her', i: Math.max(0, firstOpen) };
+}
+
 async function enterLovisa() {
   setRole('lovisa');
   $('screen').innerHTML = '<p class="sub center">Opening…</p>';
   // Wait briefly for her saved data from the cloud, but never block her if the network is slow.
   const err = await Promise.race([startLovisa(), sleep(4000).then(() => null)]);
   mode = 'lovisa';
-  if (!S.setup.done.her) {
-    // Her first screen is the setup form.
-    const steps = stepsFor('her');
-    const firstOpen = steps.findIndex((s) => isEmpty(S.setup.answers[s.id]));
-    ui.tab = 'us';
-    ui.wiz = { part: 'her', i: Math.max(0, firstOpen) };
-  }
+  firstRun();
   render();
   if (err) toast('Could not reach the cloud. Your progress is saved on this phone for now.');
   void refreshAdminRewards().then((ok) => { if (ok && mode === 'lovisa' && !ui.wiz) render({ keepScroll: true, animate: false }); });
@@ -373,6 +375,12 @@ function boot() {
   else if (role === 'birk') void enterBirk();
   document.addEventListener('visibilitychange', () => {
     if (document.hidden || mode !== 'lovisa') return;
+    void checkReset().then((wiped) => {
+      if (!wiped) return;
+      firstRun();
+      render();
+      toast('Your data was reset. Time for a fresh start.');
+    });
     rollover();
     render({ animate: false, keepScroll: true });
     void refreshAdminRewards().then((ok) => { if (ok && mode === 'lovisa' && !ui.wiz) render({ animate: false, keepScroll: true }); });

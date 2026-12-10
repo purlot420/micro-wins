@@ -5,25 +5,25 @@ import type { Question } from '../types';
  * checkOrder() warns in the console if an edit breaks that rule.
  */
 export const QUESTIONS: Question[] = [
-  { id: 'move', emoji: '🏃‍♀️', cat: 'Move', text: 'Did you move your body for 20 minutes?', points: 15, kind: 'win' },
-  { id: 'cook', emoji: '🍳', cat: 'Fuel', text: 'Did you cook your own food today?', points: 15, kind: 'win' },
-  { id: 'ff', emoji: '🍟', cat: 'Drain', text: 'Did you eat fast food today?', points: -8, kind: 'drain' },
-  { id: 'dance', emoji: '💃', cat: 'Move', text: 'Did you dance or move to music?', points: 10, kind: 'win' },
-  { id: 'water', emoji: '💧', cat: 'Fuel', text: 'Did you drink 6 glasses of water?', points: 10, kind: 'win' },
-  { id: 'soda', emoji: '🥤', cat: 'Drain', text: 'Did you have sugary drinks today?', points: -5, kind: 'drain' },
-  { id: 'read', emoji: '📖', cat: 'Mind', text: 'Did you read for 15 minutes?', points: 8, kind: 'win' },
-  { id: 'veg', emoji: '🥦', cat: 'Fuel', text: 'Did you eat some fruit or veg?', points: 8, kind: 'win' },
-  { id: 'new', emoji: '🗺️', cat: 'Mind', text: 'Did you try something new today?', points: 12, kind: 'win' },
-  { id: 'late', emoji: '🍪', cat: 'Drain', text: 'Did you snack late at night?', points: -4, kind: 'drain' },
-  { id: 'out', emoji: '🌤️', cat: 'Move', text: 'Did you get 10 minutes of fresh air?', points: 8, kind: 'win' },
-  { id: 'calm', emoji: '🧘', cat: 'Calm', text: 'Did you do something calming, like stretching, a bath or breathing?', points: 10, kind: 'win' },
-  { id: 'friend', emoji: '💬', cat: 'Care', text: 'Did you talk to someone who makes you feel good?', points: 6, kind: 'win' },
-  { id: 'sleep', emoji: '🌙', cat: 'Rest', text: 'Are you getting to bed at a kind hour tonight?', points: 12, kind: 'win' },
+  { id: 'move', emoji: '🏃‍♀️', cat: 'Move', text: 'Did you move your body for 20 minutes?', points: 12, kind: 'win' },
+  { id: 'cook', emoji: '🍳', cat: 'Fuel', text: 'Did you cook your own food today?', points: 12, kind: 'win' },
+  { id: 'ff', emoji: '🍟', cat: 'Drain', text: 'Did you eat fast food today?', points: -6, kind: 'drain' },
+  { id: 'dance', emoji: '💃', cat: 'Move', text: 'Did you dance or move to music?', points: 8, kind: 'win' },
+  { id: 'water', emoji: '💧', cat: 'Fuel', text: 'Did you drink 6 glasses of water?', points: 8, kind: 'win' },
+  { id: 'soda', emoji: '🥤', cat: 'Drain', text: 'Did you have sugary drinks today?', points: -4, kind: 'drain' },
+  { id: 'read', emoji: '📖', cat: 'Mind', text: 'Did you read for 15 minutes?', points: 6, kind: 'win' },
+  { id: 'veg', emoji: '🥦', cat: 'Fuel', text: 'Did you eat some fruit or veg?', points: 6, kind: 'win' },
+  { id: 'new', emoji: '🗺️', cat: 'Mind', text: 'Did you try something new today?', points: 10, kind: 'win' },
+  { id: 'late', emoji: '🍪', cat: 'Drain', text: 'Did you snack late at night?', points: -3, kind: 'drain' },
+  { id: 'out', emoji: '🌤️', cat: 'Move', text: 'Did you get 10 minutes of fresh air?', points: 6, kind: 'win' },
+  { id: 'calm', emoji: '🧘', cat: 'Calm', text: 'Did you do something calming, like stretching, a bath or breathing?', points: 8, kind: 'win' },
+  { id: 'friend', emoji: '💬', cat: 'Care', text: 'Did you talk to someone who makes you feel good?', points: 5, kind: 'win' },
+  { id: 'sleep', emoji: '🌙', cat: 'Rest', text: 'Are you getting to bed at a kind hour tonight?', points: 10, kind: 'win' },
 ];
 
 /** Say yes to this many good habits for the bonus. */
 export const BONUS_AT = 6;
-export const BONUS = 10;
+export const BONUS = 8;
 
 export const CATEGORY_EMOJI: Record<string, string> = {
   Move: '🏃',

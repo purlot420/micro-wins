@@ -323,8 +323,7 @@ export function importBackup(text: string): boolean {
 export function resetAll() {
   S = fresh();
   rollover();
-}
-export function setSetting<K extends keyof State['settings']>(k: K, v: State['settings'][K]) {
+}export function setSetting<K extends keyof State['settings']>(k: K, v: State['settings'][K]) {
   S.settings[k] = v;
   rollover();
 }

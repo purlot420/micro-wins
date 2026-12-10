@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Reward, RewardGroup } from './types';
-import { S, adoptRemote, onSave, setAdminRewards } from './state';
+import { S, adoptRemote, onSave, resetAll, setAdminRewards } from './state';
 
 /* Both values are meant to be public. Row-level rules in Supabase decide who can read or write what. */
 const URL = 'https://xhqqorfgwfziobfdepoz.supabase.co';
@@ -53,6 +53,34 @@ async function pushNow() {
   await sb.from('player_state').upsert({ user_id: u.user.id, data: S, updated_at: new Date().toISOString() });
 }
 
+const RESET_SEEN = 'microwins:resetseen';
+
+/**
+ * Birk can wipe her data from the admin page. That sets a reset time in the cloud.
+ * When her app sees a reset time it has not handled yet, it erases its own data too. Returns true if it did.
+ */
+export async function checkReset(): Promise<boolean> {
+  try {
+    const { data, error } = await sb.from('app_control').select('reset_at').eq('id', 1).maybeSingle();
+    if (error) return false;
+    const at = data?.reset_at ? Date.parse(data.reset_at) : 0;
+    const raw = localStorage.getItem(RESET_SEEN);
+    // First time on this phone: remember the current reset so an old one does not wipe a fresh install.
+    if (raw === null) {
+      localStorage.setItem(RESET_SEEN, String(at));
+      return false;
+    }
+    if (at > Number(raw)) {
+      localStorage.setItem(RESET_SEEN, String(at));
+      resetAll();
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export async function startLovisa(): Promise<string | null> {
   try {
     const { data } = await sb.auth.getSession();
@@ -63,6 +91,7 @@ export async function startLovisa(): Promise<string | null> {
       if (r.error) return r.error.message;
     }
     signedIn = true;
+    await checkReset();
     const uid = (await sb.auth.getUser()).data.user?.id;
     if (uid) {
       const { data: row } = await sb.from('player_state').select('data').eq('user_id', uid).maybeSingle();
@@ -150,6 +179,18 @@ export async function fetchRewardRows(): Promise<{ rows: RewardRow[]; error: str
     return { rows: (data as RewardRow[]) ?? [], error: error ? error.message : null };
   } catch (e) {
     return { rows: [], error: msg(e) };
+  }
+}
+
+/** Erase her saved data in the cloud and tell her phone to erase its copy next time it opens. */
+export async function wipeAll(): Promise<string | null> {
+  try {
+    const a = await sb.from('app_control').upsert({ id: 1, reset_at: new Date().toISOString() });
+    if (a.error) return a.error.message;
+    const b = await sb.from('player_state').delete().neq('user_id', '00000000-0000-0000-0000-000000000000');
+    return b.error ? b.error.message : null;
+  } catch (e) {
+    return msg(e);
   }
 }
 
