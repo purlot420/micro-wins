@@ -1,4 +1,4 @@
-@font-face { font-family: 'Monogram'; src: url('./fonts/monogram.ttf') format('truetype'); font-display: swap; size-adjust: 150%; }
+@font-face { font-family: 'Monogram'; src: url('./fonts/monogram.ttf') format('truetype'); font-display: swap; size-adjust: 100%; }
 /* Layout: one full-height phone column. Header, ticker, scrolling screen, bottom tab bar. */
 :root {
   --bg: #efebff; --surface: #ffffff; --surface2: #f6f3ff; --ink: #272046; --muted: #6f6890; --line: #e1dbf7;
@@ -8,7 +8,7 @@
   --font-body: 'Monogram', 'Nunito', system-ui, -apple-system, sans-serif;
   color-scheme: light;
 }
-body { -webkit-font-smoothing: none; font-smooth: never; }
+body { font-synthesis: none; -webkit-font-smoothing: none; font-smooth: never; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --bg: #15112b; --surface: #201a3f; --surface2: #2a2350; --ink: #f2efff; --muted: #a9a2cc; --line: #372f63;
