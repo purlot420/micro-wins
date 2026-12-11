@@ -67,7 +67,7 @@ export function applyBackgrounds() {
         el.id = `${name}-css`;
         document.head.appendChild(el);
       }
-      el.textContent = `${sel}{background-image:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.35)),url("${p}");background-size:auto,${w}px ${h}px;background-repeat:repeat;image-rendering:pixelated}`;
+      el.textContent = `${sel}{background-image:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5)),url("${p}");background-size:auto,${w}px ${h}px;background-repeat:repeat;image-rendering:pixelated}`;
     };
     img.src = p;
   }
