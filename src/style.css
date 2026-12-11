@@ -191,3 +191,6 @@ body[data-mode='gate'] .nav, body[data-mode='login'] .nav, body[data-mode='admin
 
 /* pixel art stays sharp instead of being smoothed when scaled up */
 img.art { image-rendering: pixelated; }
+
+/* soft shadow so boxes lift off the tiled background */
+.card, .row, .btn, .nav, .toast, .art-box { filter: drop-shadow(0 3px 0 rgba(0,0,0,.35)); }
