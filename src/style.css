@@ -1,4 +1,4 @@
-@font-face { font-family: 'Monogram'; src: url('./fonts/monogram.ttf') format('truetype'); font-display: swap; size-adjust: 200%; }
+@font-face { font-family: 'Monogram'; src: url('./fonts/monogram.ttf') format('truetype'); font-display: swap; size-adjust: 150%; }
 /* Layout: one full-height phone column. Header, ticker, scrolling screen, bottom tab bar. */
 :root {
   --bg: #efebff; --surface: #ffffff; --surface2: #f6f3ff; --ink: #272046; --muted: #6f6890; --line: #e1dbf7;
