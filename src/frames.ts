@@ -32,7 +32,7 @@ export function applyFrames() {
       const p = imgPath(`frame_${name}`);
       if (!p) return '';
       const w = `${(f.slice * k) / dpr}px`;
-      return `${f.sel}{border:${w} solid transparent;border-image:url("${p}") ${f.slice} fill / ${w} / 0 stretch;border-radius:0;background:none;box-shadow:none;image-rendering:pixelated}`;
+      return `${f.sel}{border:${w} solid transparent;border-image:url("${p}") ${f.slice} fill / ${w} / 0 stretch;border-radius:0!important;background:none!important;box-shadow:none!important;image-rendering:pixelated}`;
     })
     .join('');
   let el = document.getElementById('frame-css');
