@@ -43,3 +43,32 @@ export function applyFrames() {
   }
   el.textContent = css;
 }
+
+/**
+ * Repeating background tiles. `bg_app.png` fills the area behind the cards inside the app,
+ * `bg_page.png` fills the page around the app on a computer. Any tile size works: it repeats
+ * at the same whole-pixel scale as the rest of your art. A plain-colour tile is fine.
+ */
+const BACKGROUNDS: Record<string, string> = { bg_app: '#app', bg_page: 'body' };
+
+export function applyBackgrounds() {
+  const dpr = window.devicePixelRatio || 1;
+  const k = Math.max(1, Math.round(PIXEL * dpr));
+  for (const [name, sel] of Object.entries(BACKGROUNDS)) {
+    const p = imgPath(name);
+    if (!p) continue;
+    const img = new Image();
+    img.onload = () => {
+      const w = (img.naturalWidth * k) / dpr;
+      const h = (img.naturalHeight * k) / dpr;
+      let el = document.getElementById(`${name}-css`);
+      if (!el) {
+        el = document.createElement('style');
+        el.id = `${name}-css`;
+        document.head.appendChild(el);
+      }
+      el.textContent = `${sel}{background-image:url("${p}");background-size:${w}px ${h}px;background-repeat:repeat;image-rendering:pixelated}`;
+    };
+    img.src = p;
+  }
+}

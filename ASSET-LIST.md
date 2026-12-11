@@ -165,3 +165,13 @@ stay exactly as drawn. The 4 edges stretch along the side to fit the box. The mi
 Small parts (buy, chip, artbox) and the nav bar keep thin borders because they are too short for 8-pixel corners.
 A frame border takes space from the box, so boxes grow a little taller than before.
 Start with `frame_card.png` and `frame_button.png`.
+
+## Backgrounds (repeating tiles)
+
+| File | Where it is used |
+| --- | --- |
+| `bg_app.png` | Behind the cards, inside the app |
+| `bg_page.png` | The page around the app on a computer. Phones barely show it. |
+
+Any tile size works, for example 16x16 or 32x32. It repeats at the same whole-pixel scale as your other art
+(one art pixel = 2 screen pixels). A plain one-colour tile is fine. Cards, buttons and the tab bar sit on top of it.

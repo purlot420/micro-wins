@@ -20,7 +20,7 @@ import { adminSession, cachedRewards, checkReset, getRole, login, logout, refres
 import { sfx, setMusic, unlockAudio } from './fx/sound';
 import { haptic } from './fx/haptics';
 import { fitAll } from './fx/pixel';
-import { applyFrames } from './frames';
+import { applyBackgrounds, applyFrames } from './frames';
 import { enter, pop, countUp, burst, burstFrom, bounceIn } from './fx/tween';
 import type { Part } from './types';
 
@@ -365,6 +365,7 @@ function boot() {
   load();
   cachedRewards();
   applyFrames();
+  applyBackgrounds();
   const problems = checkOrder(QUESTIONS);
   if (problems.length) console.warn('Question order:', problems.join('; '));
   $('ticker').innerHTML = [...MOTIVATORS, ...MOTIVATORS].map((m) => `<span>${esc(m)}</span>`).join('');
