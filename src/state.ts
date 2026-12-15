@@ -3,6 +3,7 @@ import { QUESTIONS, BONUS, BONUS_AT } from './data/questions';
 import { QUESTS, XMAS_FROM, XMAS_UNTIL } from './data/quests';
 import { REWARDS } from './data/rewards';
 import { TROPHIES } from './data/trophies';
+import { TEAM_REWARD } from './data/together';
 
 /** Each person has their own saved data on a phone. Lovisa keeps the original key. */
 let KEY = 'microwins:v1';
@@ -37,6 +38,11 @@ export interface State {
   history: { date: string; total: number }[];
   setup: { answers: Answers; done: Record<Part, boolean>; dismissed: string[] };
   settings: { sound: boolean; haptics: boolean; dayOffset: number };
+  /** How many times each question got a yes this week and last week (used for the weekly challenge and team goal). */
+  week: { key: string; yes: Record<string, number> };
+  prevWeek: { key: string; yes: Record<string, number> };
+  /** The week whose team bonus was already claimed. */
+  teamClaimed: string;
   /** Milliseconds of the last change, used to decide whether this phone or the cloud copy is newer. */
   updatedAt: number;
 }
@@ -54,6 +60,9 @@ const fresh = (): State => ({
   history: [],
   setup: { answers: {}, done: { her: false, me: false, you: false }, dismissed: [] },
   settings: { sound: true, haptics: true, dayOffset: 0 },
+  week: { key: '', yes: {} },
+  prevWeek: { key: '', yes: {} },
+  teamClaimed: '',
   updatedAt: 0,
 });
 
@@ -133,6 +142,10 @@ export function rollover() {
   const t = todayKey();
   if (S.today.date !== t) S.today = { date: t, step: 0, answers: {}, collected: false, got: 0 };
   const wk = weekKey(t);
+  if (S.week.key !== wk) {
+    if (S.week.key) S.prevWeek = S.week;
+    S.week = { key: wk, yes: {} };
+  }
   if (S.quests.week !== wk) {
     S.quests.week = wk;
     for (const q of QUESTS) {
@@ -161,7 +174,7 @@ export function activeQuestions() {
 export const allRewards = (): Reward[] => [...(player === 'lovisa' ? REWARDS : []), ...S.extraRewards, ...adminRewards];
 
 /** What the other person can see of your days: points per day and what you redeemed. Never your answers. */
-export const summary = () => ({ streak: streakNow(), wallet: S.wallet, life: S.life, history: S.history.slice(-14), redeemed: S.redeemed.slice(0, 20) });
+export const summary = () => ({ streak: streakNow(), wallet: S.wallet, life: S.life, history: S.history.slice(-14), redeemed: S.redeemed.slice(0, 20), week: S.week, prevWeek: S.prevWeek });
 
 export function questActive(q: Quest): boolean {
   if (q.only && q.only !== player) return false;
@@ -224,6 +237,7 @@ export function collect(): CollectResult | null {
   S.today.got = c.total;
   S.history.push({ date: t, total: c.total });
   S.history = S.history.slice(-90);
+  for (const q of c.items) if (q.kind === 'win') S.week.yes[q.id] = (S.week.yes[q.id] ?? 0) + 1;
   const alreadyReady = new Set(claimable().map((q) => q.id));
   for (const q of activeQuests()) {
     if (q.question && S.today.answers[q.question] === 'yes') S.quests.progress[q.id] = Math.min((S.quests.progress[q.id] ?? 0) + 1, q.goal);
@@ -338,4 +352,19 @@ export function resetAll() {
 }export function setSetting<K extends keyof State['settings']>(k: K, v: State['settings'][K]) {
   S.settings[k] = v;
   rollover();
+}
+
+/* ---------- together ---------- */
+export function claimTeam(): boolean {
+  if (S.teamClaimed === S.week.key) return false;
+  S.teamClaimed = S.week.key;
+  S.wallet += TEAM_REWARD;
+  S.life += TEAM_REWARD;
+  save();
+  return true;
+}
+/** Points spent or returned when putting in half of a shared reward. */
+export function spend(n: number) {
+  S.wallet += n;
+  save();
 }

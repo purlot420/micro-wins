@@ -1,6 +1,6 @@
 import type { Part } from './types';
 
-export type Tab = 'tonight' | 'quests' | 'guide' | 'rewards' | 'trophies' | 'us';
+export type Tab = 'tonight' | 'quests' | 'guide' | 'together' | 'rewards' | 'trophies' | 'us';
 
 export interface Wizard {
   part: Part;

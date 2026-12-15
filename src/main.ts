@@ -11,6 +11,7 @@ import { ui, esc, type Tab } from './ui';
 import { tonight } from './screens/tonight';
 import { quests } from './screens/quests';
 import { guide } from './screens/guide';
+import { together, togetherClick, loadTogether, onTogetherChange } from './screens/together';
 import { rewards } from './screens/rewards';
 import { trophies } from './screens/trophies';
 import { us, isEmpty } from './screens/us';
@@ -25,11 +26,11 @@ import { enter, pop, countUp, burst, burstFrom, bounceIn } from './fx/tween';
 import type { Part, Role } from './types';
 
 const $ = (id: string) => document.getElementById(id)!;
-const VIEWS: Record<Tab, () => string> = { tonight, quests, guide, rewards, trophies, us };
+const VIEWS: Record<Tab, () => string> = { tonight, quests, guide, together, rewards, trophies, us };
 const TABS: [Tab, string, string][] = [
   ['tonight', 'Tonight', '<path d="M20 14a8 8 0 1 1-10-10 6.5 6.5 0 0 0 10 10z"/>'],
   ['quests', 'Quests', '<path d="M5 21V4M5 4h12l-3 4 3 4H5"/>'],
-  ['guide', 'Guide', '<path d="M4 5h16M4 12h16M4 19h10"/>'],
+  ['together', 'Together', '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.5 3-6 6-6s6 2.5 6 6M15 14c3 0 6 2 6 5"/>'],
   ['rewards', 'Rewards', '<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v7h14v-7M12 8v12M12 8c-2 0-4-1-4-3s3-2 4 3c1-5 4-5 4-3s-2 3-4 3z"/>'],
   ['trophies', 'Trophies', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 20h8"/>'],
   ['us', 'Us', '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>'],
@@ -81,6 +82,7 @@ function render(opts: { animate?: boolean; keepScroll?: boolean } = {}) {
 function go(tab: Tab) {
   ui.tab = tab;
   if (tab === 'us') void loadPartner();
+  if (tab === 'together') { void loadPartner(); void loadTogether(); }
   ui.buying = null;
   ui.wiz = null;
   sfx('tab_switch');
@@ -164,6 +166,7 @@ document.addEventListener('click', (e) => {
   if (d.act === 'switch-user') { setRole(null); mode = 'gate'; return render(); }
   if (mode !== 'play') return;
   if (d.act?.startsWith('p-') || d.pdel) return void partnerClick(el);
+  if (d.act?.startsWith('t-') || d.tpledge || d.tcancel || d.tdone) return void togetherClick(el).then((m) => { if (m) { sfx('quest_claim'); haptic('success'); toast(m); } });
 
   if (d.go) return go(d.go as Tab);
   if (d.ans) return onAnswer(el, d.ans as 'yes' | 'no');
@@ -317,6 +320,7 @@ async function enterPlay(role: Role) {
   if (err) toast('Could not reach the cloud. Your progress is saved on this phone for now.');
   void refreshIdeas();
   void loadPartner(true);
+  void loadTogether();
 }
 
 /** Make reward ideas from my answers, then reload my shop. */
@@ -361,6 +365,7 @@ document.addEventListener('submit', async (e) => {
   void enterPlay('birk');
 });
 
+onTogetherChange(() => { if (mode === 'play' && ui.tab === 'together') render({ keepScroll: true, animate: false }); });
 onPartnerChange(() => { if (mode === 'play' && ui.tab === 'us' && !ui.wiz) render({ keepScroll: true, animate: false }); });
 
 /* ---------- boot ---------- */

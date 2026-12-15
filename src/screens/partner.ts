@@ -17,6 +17,7 @@ const p: {
 let redraw: () => void = () => {};
 export const onPartnerChange = (fn: () => void) => { redraw = fn; };
 
+export const partnerSummary = () => p.summary;
 export const partnerName = () => (otherOf(getRole()) === 'birk' ? 'Birk' : 'Lovisa');
 
 export async function loadPartner(force = false) {

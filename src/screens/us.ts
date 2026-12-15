@@ -47,6 +47,7 @@ function settings(): string {
       <button class="btn ghost" style="margin-top:8px" data-act="restore">Restore</button><p class="sub" id="backup-msg">${esc(ui.backupMsg)}</p></div>` : ''}
     <div class="row setting"><div class="t"><b>Test mode</b><span>Skip ahead a day to try streaks and quests. Day +${S.settings.dayOffset}</span></div>
       <div class="stack"><button class="buy" data-act="next-day">Next day</button><button class="link" data-act="reset-days">Reset</button></div></div>
+    <div class="row setting"><div class="t"><b>How it works</b><span>Points, streaks and bonuses explained</span></div><button class="buy" data-go="guide">Open</button></div>
     <div class="row setting"><div class="t"><b>Switch user</b><span>Go back to the Lovisa / Birk screen</span></div><button class="buy" data-act="switch-user">Switch</button></div>
     <div class="row setting"><div class="t"><b>Start over</b><span>Erases points and answers on this phone</span></div><button class="buy" data-act="reset">${ui.buying === '__reset' ? 'Confirm' : 'Reset'}</button></div></div>`;
 }

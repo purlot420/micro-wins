@@ -180,6 +180,8 @@ export interface PartnerSummary {
   life: number;
   history: { date: string; total: number }[];
   redeemed: Redeemed[];
+  week?: { key: string; yes: Record<string, number> };
+  prevWeek?: { key: string; yes: Record<string, number> };
 }
 
 /** What your partner shares: points per day and what they redeemed. */
@@ -252,5 +254,47 @@ export async function syncIdeas(): Promise<boolean> {
     return !r.error;
   } catch {
     return false;
+  }
+}
+
+/* ---------- shared rewards: each person puts in half ---------- */
+export interface Pledge {
+  id: string;
+  shared_id: string;
+  who: Role;
+  amount: number;
+  done: boolean;
+}
+
+export async function fetchPledges(): Promise<{ rows: Pledge[]; error: string | null }> {
+  try {
+    const { data, error } = await sb.from('shared_pledges').select('*').order('created_at');
+    return { rows: (data as Pledge[]) ?? [], error: error ? error.message : null };
+  } catch (e) {
+    return { rows: [], error: msg(e) };
+  }
+}
+export async function addPledge(sharedId: string, amount: number): Promise<string | null> {
+  try {
+    const { error } = await sb.from('shared_pledges').insert({ shared_id: sharedId, who: getRole(), amount });
+    return error ? error.message : null;
+  } catch (e) {
+    return msg(e);
+  }
+}
+export async function removePledge(id: string): Promise<string | null> {
+  try {
+    const { error } = await sb.from('shared_pledges').delete().eq('id', id);
+    return error ? error.message : null;
+  } catch (e) {
+    return msg(e);
+  }
+}
+export async function markPledgeDone(id: string): Promise<string | null> {
+  try {
+    const { error } = await sb.from('shared_pledges').update({ done: true }).eq('id', id);
+    return error ? error.message : null;
+  } catch (e) {
+    return msg(e);
   }
 }
