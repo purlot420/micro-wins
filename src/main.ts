@@ -16,7 +16,7 @@ import { trophies } from './screens/trophies';
 import { us, isEmpty } from './screens/us';
 import { gate, loginForm } from './screens/gate';
 import { loadPartner, onPartnerChange, partnerClick, partnerName } from './screens/partner';
-import { adminSession, cachedRewards, checkReset, getRole, login, logout, refreshAdminRewards, setRole, startPlayer } from './cloud';
+import { adminSession, cachedRewards, checkReset, getRole, login, logout, refreshAdminRewards, setRole, startPlayer, syncIdeas } from './cloud';
 import { sfx, setMusic, unlockAudio } from './fx/sound';
 import { haptic } from './fx/haptics';
 import { fitAll } from './fx/pixel';
@@ -138,6 +138,7 @@ function wizNext() {
     return;
   }
   finishPart(w.part);
+  void refreshIdeas();
   const back = w.returnTo;
   ui.wiz = back ? { part: back.part, i: back.i } : null;
   if (!back) ui.tab = 'tonight';
@@ -246,7 +247,7 @@ document.addEventListener('click', (e) => {
     case 'back': sfx('ui_tap'); back(); return render({ animate: true });
     case 'again': restartDay(); sfx('ui_tap'); return render();
     case 'collect': return onCollect();
-    case 'wiz-close': ui.wiz = null; return render();
+    case 'wiz-close': ui.wiz = null; void refreshIdeas(); return render();
     case 'wiz-prev': if (ui.wiz && ui.wiz.i > 0) { ui.wiz.i--; render(); } return;
     case 'wiz-next': sfx('ui_tap'); return wizNext();
     case 'wiz-edit-her': if (ui.wiz) { ui.wiz = { part: 'her', i: 0, returnTo: { part: ui.wiz.part, i: ui.wiz.i } }; render(); } return;
@@ -314,8 +315,15 @@ async function enterPlay(role: Role) {
   firstRun();
   render();
   if (err) toast('Could not reach the cloud. Your progress is saved on this phone for now.');
-  void refreshAdminRewards().then((ok) => { if (ok && mode === 'play' && !ui.wiz) render({ keepScroll: true, animate: false }); });
+  void refreshIdeas();
   void loadPartner(true);
+}
+
+/** Make reward ideas from my answers, then reload my shop. */
+async function refreshIdeas() {
+  await syncIdeas();
+  const ok = await refreshAdminRewards();
+  if (ok && mode === 'play' && !ui.wiz) render({ keepScroll: true, animate: false });
 }
 
 const enterLovisa = () => enterPlay('lovisa');

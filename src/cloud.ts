@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Reward, RewardGroup, Role } from './types';
+import { suggestRewards } from './data/suggest';
 import { S, adoptRemote, onSave, resetAll, setAdminRewards, summary, type Redeemed } from './state';
 
 /* Both values are meant to be public. Row-level rules in Supabase decide who can read or write what. */
@@ -43,9 +44,10 @@ export interface RewardRow {
   grp: string;
   for_who: string;
   added_by: string;
+  source: string;
   created_at: string;
 }
-const toReward = (r: RewardRow): Reward => ({ id: `admin-${r.id}`, emoji: r.emoji, name: r.name, desc: r.descr, cost: r.cost, group: (r.grp as RewardGroup) || 'me' });
+const toReward = (r: RewardRow): Reward => ({ id: `admin-${r.id}`, emoji: r.emoji, name: r.name, desc: r.descr, cost: r.cost, group: (r.grp as RewardGroup) || 'me', auto: r.source === 'auto' });
 
 let pushTimer: number | undefined;
 let signedIn = false;
@@ -135,7 +137,7 @@ export function cachedRewards() {
 /** Fetch the rewards your partner added for you. Falls back to the saved copy when offline. */
 export async function refreshAdminRewards(): Promise<boolean> {
   try {
-    const { data, error } = await sb.from('admin_rewards').select('*').eq('for_who', getRole() ?? 'lovisa').order('created_at');
+    const { data, error } = await sb.from('admin_rewards').select('*').eq('for_who', getRole() ?? 'lovisa').eq('removed', false).order('created_at');
     if (error || !data) return false;
     setAdminRewards((data as RewardRow[]).map(toReward));
     try {
@@ -193,7 +195,7 @@ export async function fetchPartnerSummary(): Promise<{ summary: PartnerSummary |
 /** The rewards you have added for your partner. */
 export async function fetchRewardRows(): Promise<{ rows: RewardRow[]; error: string | null }> {
   try {
-    const { data, error } = await sb.from('admin_rewards').select('*').eq('for_who', otherOf(getRole())).order('created_at');
+    const { data, error } = await sb.from('admin_rewards').select('*').eq('for_who', otherOf(getRole())).eq('removed', false).order('created_at');
     return { rows: (data as RewardRow[]) ?? [], error: error ? error.message : null };
   } catch (e) {
     return { rows: [], error: msg(e) };
@@ -222,11 +224,33 @@ export async function addRewardRow(r: { emoji: string; name: string; descr: stri
   }
 }
 
-export async function deleteRewardRow(id: string): Promise<string | null> {
+export async function removeReward(row: RewardRow): Promise<string | null> {
   try {
-    const { error } = await sb.from('admin_rewards').delete().eq('id', id);
+    // Ideas made from answers are hidden, not deleted, so they are never made again.
+    const { error } = row.source === 'auto' ? await sb.from('admin_rewards').update({ removed: true }).eq('id', row.id) : await sb.from('admin_rewards').delete().eq('id', row.id);
     return error ? error.message : null;
   } catch (e) {
     return msg(e);
+  }
+}
+
+/** Turn your own answers into reward ideas. They show in your shop and your partner can hide ones that sound off. */
+export async function syncIdeas(): Promise<boolean> {
+  const role = getRole();
+  if (!role || !signedIn) return false;
+  try {
+    const ideas = suggestRewards(S.setup.answers);
+    if (!ideas.length) return false;
+    const { data, error } = await sb.from('admin_rewards').select('idea_key').eq('for_who', role).not('idea_key', 'is', null);
+    if (error) return false;
+    const have = new Set((data ?? []).map((r) => r.idea_key as string));
+    const rows = ideas
+      .filter((i) => !have.has(i.id))
+      .map((i) => ({ emoji: i.emoji, name: i.name, descr: i.desc, cost: i.cost, grp: i.group, for_who: role, added_by: role, source: 'auto', idea_key: i.id }));
+    if (!rows.length) return false;
+    const r = await sb.from('admin_rewards').upsert(rows, { onConflict: 'for_who,idea_key', ignoreDuplicates: true });
+    return !r.error;
+  } catch {
+    return false;
   }
 }

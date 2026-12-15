@@ -1,5 +1,5 @@
 import { addDays, dkey } from '../state';
-import { addRewardRow, deleteRewardRow, fetchPartnerSummary, fetchRewardRows, getRole, otherOf, wipeAll, type PartnerSummary, type RewardRow } from '../cloud';
+import { addRewardRow, removeReward, fetchPartnerSummary, fetchRewardRows, getRole, otherOf, wipeAll, type PartnerSummary, type RewardRow } from '../cloud';
 import { esc, fmt } from '../ui';
 
 const p: {
@@ -83,7 +83,7 @@ function rewardsForPartner(n: string): string {
   const current = p.rewards.length
     ? p.rewards
         .map(
-          (r) => `<div class="row"><div class="ico">${esc(r.emoji)}</div><div class="t"><b>${esc(r.name)}</b><span>${esc(r.descr)} · ${fmt(r.cost)} pts · ${esc(r.grp)}</span></div>
+          (r) => `<div class="row"><div class="ico">${esc(r.emoji)}</div><div class="t"><b>${esc(r.name)}</b><span>${esc(r.descr)} · ${fmt(r.cost)} pts · ${esc(r.grp)}${r.source === 'auto' ? ` · based on ${esc(n)}'s answers` : ''}</span></div>
           <button class="buy${p.confirmDel === r.id ? ' sure' : ''}" data-pdel="${esc(r.id)}">${p.confirmDel === r.id ? 'Sure?' : 'Remove'}</button></div>`,
         )
         .join('')
@@ -123,7 +123,8 @@ export async function partnerClick(el: HTMLElement): Promise<void> {
   if (d.pdel) {
     if (p.confirmDel !== d.pdel) { p.confirmDel = d.pdel; return redraw(); }
     p.confirmDel = null;
-    const err = await deleteRewardRow(d.pdel);
+    const row = p.rewards.find((r) => r.id === d.pdel);
+    const err = row ? await removeReward(row) : null;
     p.error = err ?? '';
     p.notice = err ? '' : 'Removed.';
     return void (await loadPartner(true));

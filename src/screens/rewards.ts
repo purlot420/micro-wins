@@ -10,7 +10,7 @@ export function rewards(): string {
     .map((r) => {
       const can = S.wallet >= r.cost;
       const sure = ui.buying === r.id;
-      return `<div class="row"><div class="ico">${art(`reward_${r.id}`, r.emoji)}</div><div class="t"><b>${esc(r.name)}</b><span>${esc(r.desc)}</span></div>
+      return `<div class="row"><div class="ico">${art(`reward_${r.id}`, r.emoji)}</div><div class="t"><b>${esc(r.name)}</b><span>${esc(r.desc)}${r.auto ? ' · based on your answers' : ''}</span></div>
         <button class="buy${sure ? ' sure' : ''}" data-buy="${esc(r.id)}"${can ? '' : ' disabled'}>${sure ? 'Confirm' : fmt(r.cost)}</button></div>`;
     })
     .join('');

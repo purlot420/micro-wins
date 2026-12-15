@@ -21,7 +21,7 @@ export const STEPS: Step[] = [
   { id: 'her_cook', part: 'her', type: 'text', title: 'Which meals does she enjoy cooking?', hint: 'Separate with commas.', placeholder: 'Pasta, pancakes' },
   { id: 'her_comfort', part: 'her', type: 'chips', title: 'Which foods or drinks does she use for comfort?', hint: 'This decides how gently the drain questions are worded.', options: ['Sweet snacks', 'Takeaway', 'Fizzy drinks', 'Crisps', 'Late-night snacks', 'Not sure'] },
   { id: 'her_unwind', part: 'her', type: 'chips', title: 'How does she unwind?', options: ['Baths', 'Reading', 'Music', 'Tea', 'Gaming', 'Stretching', 'Time outside'] },
-  { id: 'her_rewards', part: 'her', type: 'chips', title: 'Which kinds of rewards make her light up?', options: ['Time together', 'Small gifts', 'Chores done for her', 'Surprises', 'Words and notes', 'Experiences'] },
+  { id: 'her_rewards', part: 'her', type: 'chips', title: 'Which kinds of rewards make her light up?', options: ['Time together', 'Small gifts', 'Chores done for you', 'Surprises', 'Words and notes', 'Experiences'] },
   { id: 'her_surprise', part: 'her', type: 'pick', title: 'Does she prefer to choose a reward or be surprised?', options: ['Choose it herself', 'Be surprised', 'A bit of both'] },
   { id: 'her_words', part: 'her', type: 'text', title: 'Are there words that would feel judgy to her?', hint: 'The app will never use them.', placeholder: 'diet, cheat, fail' },
   { id: 'her_pressure', part: 'her', type: 'longtext', title: 'What would make her say “this feels like pressure”?', hint: 'These become early warning signs.' },

@@ -37,6 +37,8 @@ export interface Reward {
   desc: string;
   cost: number;
   group: RewardGroup;
+  /** Made by the app from the owner's own answers (the partner can hide it). */
+  auto?: boolean;
 }
 
 export interface Trophy {

@@ -33,7 +33,7 @@ const UNWIND: Record<string, Omit<RewardIdea, 'id'>> = {
 };
 const KINDS: Record<string, Omit<RewardIdea, 'id'>> = {
   'Small gifts': { emoji: '🎁', name: 'A small surprise gift', desc: 'Something little I picked for you.', cost: 150, group: 'me' },
-  'Chores done for her': { emoji: '🧹', name: 'I do a chore of your choice', desc: 'You name it.', cost: 60, group: 'me' },
+  'Chores done for you': { emoji: '🧹', name: 'I do a chore of your choice', desc: 'You name it.', cost: 60, group: 'me' },
   Surprises: { emoji: '❓', name: 'Mystery reward', desc: 'I pick something. You enjoy it.', cost: 100, group: 'me' },
   'Words and notes': { emoji: '💌', name: 'A handwritten letter', desc: 'Just for you.', cost: 40, group: 'me' },
   Experiences: { emoji: '🎟️', name: 'An experience of your choice', desc: 'You pick, I plan.', cost: 500, group: 'big' },
