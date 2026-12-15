@@ -12,17 +12,23 @@ export const QUESTIONS: Question[] = [
   { id: 'water', emoji: '💧', cat: 'Fuel', text: 'Did you drink 6 glasses of water?', points: 8, kind: 'win' },
   { id: 'soda', emoji: '🥤', cat: 'Drain', text: 'Did you have sugary drinks today?', points: -4, kind: 'drain' },
   { id: 'read', emoji: '📖', cat: 'Mind', text: 'Did you read for 15 minutes?', points: 6, kind: 'win' },
+  { id: 'create', emoji: '🎨', cat: 'Mind', text: 'Did you make or create something, even something small?', points: 6, kind: 'win' },
   { id: 'veg', emoji: '🥦', cat: 'Fuel', text: 'Did you eat some fruit or veg?', points: 6, kind: 'win' },
   { id: 'new', emoji: '🗺️', cat: 'Mind', text: 'Did you try something new today?', points: 10, kind: 'win' },
   { id: 'late', emoji: '🍪', cat: 'Drain', text: 'Did you snack late at night?', points: -3, kind: 'drain' },
   { id: 'out', emoji: '🌤️', cat: 'Move', text: 'Did you get 10 minutes of fresh air?', points: 6, kind: 'win' },
+  { id: 'knee', emoji: '🦵', cat: 'Move', text: 'Did you do your gentle knee exercises?', points: 8, kind: 'win' },
   { id: 'calm', emoji: '🧘', cat: 'Calm', text: 'Did you do something calming, like stretching, a bath or breathing?', points: 8, kind: 'win' },
+  { id: 'music', emoji: '🎧', cat: 'Calm', text: 'Did you listen to music you love?', points: 4, kind: 'win' },
   { id: 'friend', emoji: '💬', cat: 'Care', text: 'Did you talk to someone who makes you feel good?', points: 5, kind: 'win' },
+  { id: 'kind', emoji: '🎁', cat: 'Care', text: 'Did you do something kind for someone?', points: 5, kind: 'win' },
+  { id: 'thanks', emoji: '🙏', cat: 'Care', text: 'Did you think of one thing you are grateful for?', points: 4, kind: 'win' },
+  { id: 'tidy', emoji: '🧺', cat: 'Care', text: 'Did you tidy or sort one small thing?', points: 4, kind: 'win' },
   { id: 'sleep', emoji: '🌙', cat: 'Rest', text: 'Are you getting to bed at a kind hour tonight?', points: 10, kind: 'win' },
 ];
 
 /** Say yes to this many good habits for the bonus. */
-export const BONUS_AT = 6;
+export const BONUS_AT = 7;
 export const BONUS = 8;
 
 export const CATEGORY_EMOJI: Record<string, string> = {
