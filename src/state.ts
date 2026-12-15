@@ -154,9 +154,7 @@ export function streakNow(): number {
 
 /* ---------- content that settings and the questionnaire can change ---------- */
 export function activeQuestions() {
-  const off = S.setup.answers.me_drain as Record<string, boolean> | undefined;
-  const map: Record<string, string> = { ff: 'Fast food', soda: 'Sugary drinks', late: 'Late snacks' };
-  return QUESTIONS.filter((q) => (!q.only || q.only === player) && (!(q.id in map) || !off || off[map[q.id]] !== false));
+  return QUESTIONS.filter((q) => !q.only || q.only === player);
 }
 
 /** The built-in shop is written for Lovisa. Birk's shop is the rewards Lovisa adds for him. */

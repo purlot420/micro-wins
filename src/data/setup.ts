@@ -68,7 +68,7 @@ const ASK: Record<string, { title: string; hint?: string }> = {
   her_pressure: { title: 'What would make you say “this feels like pressure”?', hint: 'The app will steer away from these.' },
 };
 /** From "For me", only the questions that make sense now that Birk sees the answers. */
-const ME_KEEP = ['me_goals', 'me_time', 'me_drain', 'me_name', 'me_wish'];
+const ME_KEEP = ['me_goals', 'me_time', 'me_name', 'me_wish'];
 
 /** Lovisa answers one combined setup. The other parts are no longer asked in the app. */
 export const stepsFor = (part: Part): Step[] =>
