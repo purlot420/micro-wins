@@ -1,10 +1,11 @@
 import type { Answers, Part, Step } from '../types';
-import { S, allRewards, exportBackup } from '../state';
+import { S, allRewards, exportBackup, player } from '../state';
 import { PART_INFO, STEPS, stepsFor } from '../data/setup';
 import { suggestRewards } from '../data/suggest';
 import { art } from '../assets';
 import { esc, fmt, ui } from '../ui';
 import { partner, partnerName } from './partner';
+import { getAccountEmail } from '../cloud';
 
 const PARTS: Part[] = ['her'];
 const SWATCHES = ['#6B4DF5', '#E8566F', '#16A97F', '#FFB52E', '#2D9CDB', '#D6609F'];
@@ -37,6 +38,19 @@ export function us(): string {
     ${cards}${partner()}${settings()}`;
 }
 
+function account(): string {
+  if (player !== 'lovisa') return '';
+  const mail = getAccountEmail();
+  if (mail) return `<div class="row setting"><div class="t"><b>Your sign-in</b><span>${esc(mail)}. Sign in with it on any phone.</span></div></div>`;
+  const form = ui.acct
+    ? `<div class="card"><p class="sub">Choose an email and password. Then only you can open your account, even on another phone.</p>
+        <label class="l" for="acct-email">Email</label><input class="field" id="acct-email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false">
+        <label class="l" for="acct-pass" style="margin-top:8px">Password (at least 6 characters)</label><input class="field" id="acct-pass" type="password" autocomplete="new-password">
+        <button class="btn" style="margin-top:8px" data-act="acct-save">Save my sign-in</button><p class="sub">${esc(ui.acctMsg)}</p></div>`
+    : '';
+  return `<div class="row setting"><div class="t"><b>Create your sign-in</b><span>So only you can open your account</span></div><button class="buy" data-act="acct-open">${ui.acct ? 'Close' : 'Set up'}</button></div>${form}`;
+}
+
 function settings(): string {
   return `<div><div class="eyebrow" style="margin-bottom:8px">Settings</div>
     <div class="row setting"><div class="t"><b>Sound</b><span>Effects and music</span></div><button class="switch" role="switch" aria-checked="${S.settings.sound}" data-set="sound"><i></i></button></div>
@@ -48,6 +62,7 @@ function settings(): string {
     <div class="row setting"><div class="t"><b>Test mode</b><span>Skip ahead a day to try streaks and quests. Day +${S.settings.dayOffset}</span></div>
       <div class="stack"><button class="buy" data-act="next-day">Next day</button><button class="link" data-act="reset-days">Reset</button></div></div>
     <div class="row setting"><div class="t"><b>How it works</b><span>Points, streaks and bonuses explained</span></div><button class="buy" data-go="guide">Open</button></div>
+    ${account()}
     <div class="row setting"><div class="t"><b>Switch user</b><span>Go back to the Lovisa / Birk screen</span></div><button class="buy" data-act="switch-user">Switch</button></div>
     <div class="row setting"><div class="t"><b>Start over</b><span>Erases points and answers on this phone</span></div><button class="buy" data-act="reset">${ui.buying === '__reset' ? 'Confirm' : 'Reset'}</button></div></div>`;
 }

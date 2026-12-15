@@ -1,9 +1,9 @@
 import type { Answers, Part, Quest, Reward, RewardIdea, Role, Trophy } from './types';
-import { QUESTIONS, BONUS, BONUS_AT } from './data/questions';
+import { QUESTIONS, BONUS, BONUS_AT, PER_NIGHT } from './data/questions';
 import { QUESTS, XMAS_FROM, XMAS_UNTIL } from './data/quests';
 import { REWARDS } from './data/rewards';
 import { TROPHIES } from './data/trophies';
-import { TEAM_REWARD } from './data/together';
+import { TEAM_REWARD, challengeFor } from './data/together';
 
 /** Each person has their own saved data on a phone. Lovisa keeps the original key. */
 let KEY = 'microwins:v1';
@@ -31,7 +31,7 @@ export interface State {
   life: number;
   streak: number;
   lastDate: string | null;
-  today: { date: string; step: number; answers: Record<string, 'yes' | 'no'>; collected: boolean; got: number };
+  today: { date: string; step: number; answers: Record<string, 'yes' | 'no'>; collected: boolean; got: number; ids: string[] };
   quests: { week: string; progress: Record<string, number>; claimed: Record<string, boolean> };
   extraRewards: Reward[];
   redeemed: Redeemed[];
@@ -39,8 +39,8 @@ export interface State {
   setup: { answers: Answers; done: Record<Part, boolean>; dismissed: string[] };
   settings: { sound: boolean; haptics: boolean; dayOffset: number };
   /** How many times each question got a yes this week and last week (used for the weekly challenge and team goal). */
-  week: { key: string; yes: Record<string, number> };
-  prevWeek: { key: string; yes: Record<string, number> };
+  week: { key: string; yes: Record<string, number>; clean: Record<string, number> };
+  prevWeek: { key: string; yes: Record<string, number>; clean: Record<string, number> };
   /** The week whose team bonus was already claimed. */
   teamClaimed: string;
   /** Milliseconds of the last change, used to decide whether this phone or the cloud copy is newer. */
@@ -53,15 +53,15 @@ const fresh = (): State => ({
   life: 0,
   streak: 0,
   lastDate: null,
-  today: { date: '', step: 0, answers: {}, collected: false, got: 0 },
+  today: { date: '', step: 0, answers: {}, collected: false, got: 0, ids: [] },
   quests: { week: '', progress: {}, claimed: {} },
   extraRewards: [],
   redeemed: [],
   history: [],
   setup: { answers: {}, done: { her: false, me: false, you: false }, dismissed: [] },
   settings: { sound: true, haptics: true, dayOffset: 0 },
-  week: { key: '', yes: {} },
-  prevWeek: { key: '', yes: {} },
+  week: { key: '', yes: {}, clean: {} },
+  prevWeek: { key: '', yes: {}, clean: {} },
   teamClaimed: '',
   updatedAt: 0,
 });
@@ -140,11 +140,12 @@ export const daysLeftInWeek = () => 6 - weekdayIndex(todayKey());
 
 export function rollover() {
   const t = todayKey();
-  if (S.today.date !== t) S.today = { date: t, step: 0, answers: {}, collected: false, got: 0 };
+  if (S.today.date !== t) S.today = { date: t, step: 0, answers: {}, collected: false, got: 0, ids: [] };
+  if (!S.today.ids.length) S.today.ids = pickToday(t);
   const wk = weekKey(t);
   if (S.week.key !== wk) {
     if (S.week.key) S.prevWeek = S.week;
-    S.week = { key: wk, yes: {} };
+    S.week = { key: wk, yes: {}, clean: {} };
   }
   if (S.quests.week !== wk) {
     S.quests.week = wk;
@@ -166,8 +167,38 @@ export function streakNow(): number {
 }
 
 /* ---------- content that settings and the questionnaire can change ---------- */
+/** Every question that exists for this person. */
+export const allQuestions = () => QUESTIONS.filter((q) => !q.only || q.only === player);
+
+const hash = (str: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+  return (h ^ (h >>> 15)) >>> 0;
+};
+
+/** Tonight's questions: the core ones, this week's challenge, and a changing mix of the rest. */
+function pickToday(day: string): string[] {
+  const all = allQuestions();
+  const forced = new Set(all.filter((q) => q.core).map((q) => q.id));
+  forced.add(challengeFor(weekKey(day)).question);
+  for (const id of Object.keys(S.today.answers)) forced.add(id); // never drop something already answered
+  const rest = all.filter((q) => !forced.has(q.id)).sort((a, b) => hash(`${day}${player}${a.id}`) - hash(`${day}${player}${b.id}`));
+  const chosen = new Set([...forced, ...rest.slice(0, Math.max(0, PER_NIGHT - forced.size)).map((q) => q.id)]);
+  const out: string[] = [];
+  let prevDrain = false;
+  for (const q of all) {
+    if (!chosen.has(q.id)) continue;
+    const drain = q.kind === 'drain';
+    if (drain && prevDrain && !forced.has(q.id)) continue; // never two drain questions in a row
+    out.push(q.id);
+    prevDrain = drain;
+  }
+  return out;
+}
+
 export function activeQuestions() {
-  return QUESTIONS.filter((q) => !q.only || q.only === player);
+  const ids = new Set(S.today.ids);
+  return allQuestions().filter((q) => ids.has(q.id));
 }
 
 /** The built-in shop is written for Lovisa. Birk's shop is the rewards Lovisa adds for him. */
@@ -214,7 +245,7 @@ export function back() {
   save();
 }
 export function restartDay() {
-  S.today = { date: todayKey(), step: 0, answers: {}, collected: false, got: 0 };
+  S.today = { date: todayKey(), step: 0, answers: {}, collected: false, got: 0, ids: S.today.ids };
   save();
 }
 
@@ -238,6 +269,7 @@ export function collect(): CollectResult | null {
   S.history.push({ date: t, total: c.total });
   S.history = S.history.slice(-90);
   for (const q of c.items) if (q.kind === 'win') S.week.yes[q.id] = (S.week.yes[q.id] ?? 0) + 1;
+  for (const q of activeQuestions()) if (q.kind === 'drain' && S.today.answers[q.id] === 'no') S.week.clean[q.id] = (S.week.clean[q.id] ?? 0) + 1;
   const alreadyReady = new Set(claimable().map((q) => q.id));
   for (const q of activeQuests()) {
     if (q.question && S.today.answers[q.question] === 'yes') S.quests.progress[q.id] = Math.min((S.quests.progress[q.id] ?? 0) + 1, q.goal);

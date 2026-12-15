@@ -1,5 +1,5 @@
-import { S, claimTeam, spend, streakNow } from '../state';
-import { CHALLENGES, PRIZE, SHARED, TEAM_REWARD, TEAM_TARGET, challengeFor, challengeScore, teamTotal } from '../data/together';
+import { S, claimTeam, spend } from '../state';
+import { SHARED, TEAM_REWARD, challengeDays, challengeFor } from '../data/together';
 import { addPledge, fetchPledges, getRole, markPledgeDone, removePledge, type Pledge } from '../cloud';
 import { esc, fmt } from '../ui';
 import { partnerName, partnerSummary } from './partner';
@@ -27,36 +27,21 @@ export function together(): string {
   const n = partnerName();
   const ps = partnerSummary();
   const wk = S.week.key;
-  const theirWeek = ps?.week && ps.week.key === wk ? ps.week.yes : {};
+  const theirWeek = ps?.week && ps.week.key === wk ? ps.week : undefined;
 
-  /* weekly head-to-head */
+  /* this week's habit, done side by side */
   const c = challengeFor(wk);
-  const mine = challengeScore(S.week.yes, c);
-  const theirs = challengeScore(theirWeek, c);
-  const lead = mine === theirs ? (mine === 0 ? 'Nobody has scored yet.' : 'All square.') : mine > theirs ? 'You are ahead.' : `${esc(n)} is ahead.`;
-  let last = '';
-  if (S.prevWeek.key) {
-    const pc = challengeFor(S.prevWeek.key);
-    const a = challengeScore(S.prevWeek.yes, pc);
-    const b = ps?.prevWeek && ps.prevWeek.key === S.prevWeek.key ? challengeScore(ps.prevWeek.yes, pc) : null;
-    if (b !== null && a + b > 0) last = `<p class="sub">Last week, ${esc(pc.name)}: you ${a}, ${esc(n)} ${b}. ${a === b ? 'A draw, you both win.' : a > b ? 'You won!' : `${esc(n)} won.`}</p>`;
-  }
-  const dl = daysLeftInWeek();
-  const challenge = `<div class="card"><div class="eyebrow">This week's challenge</div>
-      <b>${esc(c.emoji)} ${esc(c.name)}</b><p class="sub">${esc(c.desc)}</p>
-      <div class="stats"><div class="card center"><div class="big small">${mine}</div><span class="sub">you</span></div>
-        <div class="card center"><div class="big small">${ps ? theirs : '·'}</div><span class="sub">${esc(n)}</span></div></div>
-      <p class="sub">${lead} ${dl === 0 ? 'Last day!' : `${dl} day${dl === 1 ? '' : 's'} left.`} ${esc(PRIZE)}</p>${last}</div>`;
-
-  /* team goal */
-  const total = teamTotal(S.week.yes) + teamTotal(theirWeek);
-  const reached = total >= TEAM_TARGET;
+  const mine = Math.min(challengeDays(S.week, c), c.goal);
+  const theirs = Math.min(challengeDays(theirWeek, c), c.goal);
+  const both = mine >= c.goal && theirs >= c.goal;
   const claimed = S.teamClaimed === wk;
-  const team = `<div class="card"><div class="eyebrow">Team goal</div>
-      <b>🤝 ${TEAM_TARGET} good habits together this week</b>
-      ${bar(total, TEAM_TARGET)}
-      <p class="sub">${total} of ${TEAM_TARGET}: you ${teamTotal(S.week.yes)}${ps ? `, ${esc(n)} ${teamTotal(theirWeek)}` : ''}. Reach it and you both get +${TEAM_REWARD} points.</p>
-      ${reached && !claimed ? `<button class="btn" data-act="t-claim">Claim +${TEAM_REWARD} points</button>` : claimed ? '<p class="sub">Claimed this week. Nice teamwork!</p>' : ''}</div>`;
+  const dl = daysLeftInWeek();
+  const challenge = `<div class="card"><div class="eyebrow">This week, together</div>
+      <b>${esc(c.emoji)} ${esc(c.name)}</b><p class="sub">${esc(c.desc)}</p>
+      <p class="sub">You: ${mine} of ${c.goal}</p>${bar(mine, c.goal)}
+      <p class="sub">${esc(n)}: ${ps ? theirs : '·'} of ${c.goal}</p>${bar(theirs, c.goal)}
+      <p class="sub">${both ? 'You both did it!' : `${dl === 0 ? 'Last day!' : `${dl} day${dl === 1 ? '' : 's'} left.`} Cheer each other on.`}</p>
+      ${both && !claimed ? `<button class="btn" data-act="t-claim">Celebrate, +${TEAM_REWARD}</button>` : claimed ? '<p class="sub">Celebrated this week.</p>' : ''}</div>`;
 
   /* shared rewards */
   const list = SHARED.map((r) => {
@@ -80,12 +65,12 @@ export function together(): string {
     return `<div class="row${my && their ? ' got' : ''}"><div class="ico">${esc(r.emoji)}</div><div class="t"><b>${esc(r.name)}</b><span>${esc(r.desc)} · ${esc(status)}</span></div>${action}</div>`;
   }).join('');
   const shared = `<div><div class="eyebrow" style="margin-bottom:8px">Rewards to unlock together</div>
-      <p class="sub">Each of you puts in half the price. When both halves are in, it unlocks for you both. You have ${fmt(S.wallet)} points.</p>${list}</div>`;
+      <p class="sub">Each of you puts in half. When both halves are in, it unlocks for you both.</p>${list}</div>`;
 
-  return `<div><h2>Together</h2><p class="sub">Friendly competition and shared goals with ${esc(n)}. Streak: ${streakNow()}.
+  return `<div><h2>Together</h2><p class="sub">Little habits and treats with ${esc(n)}.
       <button class="link" data-act="t-refresh">Refresh</button></p></div>
     ${t.error ? `<p class="sub err" role="alert">${esc(t.error)}</p>` : ''}${t.notice ? `<p class="sub">${esc(t.notice)}</p>` : ''}
-    ${challenge}${team}${shared}`;
+    ${challenge}${shared}`;
 }
 
 /** Handles clicks that belong to this screen. Returns a message to show as a toast, if any. */
@@ -97,7 +82,7 @@ export async function togetherClick(el: HTMLElement): Promise<string | null> {
   if (d.act === 't-claim') {
     const ok = claimTeam();
     redraw();
-    return ok ? `🤝 Team bonus: +${TEAM_REWARD} points` : null;
+    return ok ? `You did it together! +${TEAM_REWARD}` : null;
   }
   if (d.tpledge) {
     const r = SHARED.find((x) => x.id === d.tpledge);
@@ -140,4 +125,3 @@ export async function togetherClick(el: HTMLElement): Promise<string | null> {
   return null;
 }
 
-void CHALLENGES;

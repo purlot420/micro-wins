@@ -6,14 +6,15 @@ export function gate(): string {
     <p class="sub">Who is using the app?</p>
     <button class="btn" data-act="pick-lovisa">Lovisa</button>
     <button class="btn ghost" data-act="pick-birk">Birk</button>
+    <button class="link center-link" data-act="pick-lovisa-login">I already made a sign-in</button>
   </div>`;
 }
 
-/** Birk signs in before he can see the admin page. */
-export function loginForm(): string {
+/** Sign in with email and password. */
+export function loginForm(who: 'birk' | 'lovisa' = 'birk'): string {
   return `<div class="gate">
-    <h2>Birk</h2>
-    <p class="sub">Sign in to open the admin page.</p>
+    <h2>${who === 'birk' ? 'Birk' : 'Lovisa'}</h2>
+    <p class="sub">Sign in to open your account.</p>
     <form id="login-form" class="stackcol" autocomplete="on">
       <div><label class="l" for="login-email">Email</label>
         <input class="field" id="login-email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>

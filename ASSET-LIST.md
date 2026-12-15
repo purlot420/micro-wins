@@ -26,7 +26,7 @@ These are normal pictures, not pixel scaled.
 
 ## Pictures to make
 
-### 1. Question art, 42x42 (20 files, the most seen screen: do these first)
+### 1. Question art, 42x42 (25 files, the most seen screen: do these first)
 
 | File | Question |
 | --- | --- |
@@ -50,6 +50,11 @@ These are normal pictures, not pixel scaled.
 | `question_kind.png` | Do something kind for someone |
 | `question_thanks.png` | One thing you are grateful for |
 | `question_tidy.png` | Tidy or sort one small thing |
+| `question_bed.png` | Make your bed |
+| `question_dishes.png` | Dishes or a bit of laundry |
+| `question_plan.png` | Plan one thing for tomorrow |
+| `question_screen.png` | 30 minute break from screens |
+| `question_journal.png` | Write down a thought or how the day felt |
 
 ### 2. Category icons, 8x8 (7 files)
 
@@ -104,7 +109,7 @@ These are normal pictures, not pixel scaled.
 
 Rewards you add in the admin page use an emoji for now. They have no art slot.
 
-Total: 20 + 7 + 6 + 8 + 18 = **59 pictures**.
+Total: 25 + 7 + 6 + 8 + 18 = **64 pictures**.
 
 ## Sounds to make
 
@@ -135,7 +140,7 @@ Total: **15 sounds** in use.
 
 ## Suggested order
 
-1. The 20 `question_` pictures and the 15 sounds. These are what she sees and hears every day.
+1. The 25 `question_` pictures and the 15 sounds. These are what she sees and hears every day.
 2. The 6 trophies and 7 quests.
 3. The 7 category icons and the 18 rewards.
 

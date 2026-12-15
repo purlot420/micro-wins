@@ -1,5 +1,5 @@
 import { addDays, dkey } from '../state';
-import { addRewardRow, removeReward, fetchPartnerSummary, fetchRewardRows, getRole, otherOf, wipeAll, type PartnerSummary, type RewardRow } from '../cloud';
+import { addRewardRow, approveReward, removeReward, fetchPartnerSummary, fetchRewardRows, getRole, otherOf, wipeAll, type PartnerSummary, type RewardRow } from '../cloud';
 import { esc, fmt } from '../ui';
 
 const p: {
@@ -81,15 +81,28 @@ export function partner(): string {
 }
 
 function rewardsForPartner(n: string): string {
-  const current = p.rewards.length
-    ? p.rewards
+  const pending = p.rewards.filter((r) => !r.approved);
+  const live = p.rewards.filter((r) => r.approved);
+  const del = (r: RewardRow) => `<button class="buy${p.confirmDel === r.id ? ' sure' : ''}" data-pdel="${esc(r.id)}">${p.confirmDel === r.id ? 'Sure?' : 'Remove'}</button>`;
+  const review = pending.length
+    ? `<div>${head(`Waiting for your OK · ${pending.length}`)}
+        <p class="sub">Made from ${esc(n)}'s answers. ${esc(n)} cannot see these until you approve them, so fix any odd wording first.</p>
+        ${pending
+          .map(
+            (r) => `<div class="card"><div class="listrow" style="grid-template-columns:64px 1fr"><input class="field" id="pe-emoji-${esc(r.id)}" value="${esc(r.emoji)}" aria-label="Emoji" maxlength="4"><input class="field" id="pe-name-${esc(r.id)}" value="${esc(r.name)}" aria-label="Name"></div>
+              <input class="field" id="pe-desc-${esc(r.id)}" value="${esc(r.descr)}" aria-label="Description" style="margin-bottom:8px">
+              <div class="listrow" style="grid-template-columns:1fr auto auto"><input class="field" id="pe-cost-${esc(r.id)}" type="number" inputmode="numeric" min="10" value="${r.cost}" aria-label="Point cost"><button class="buy sure" data-papprove="${esc(r.id)}">Approve</button>${del(r)}</div></div>`,
+          )
+          .join('')}</div>`
+    : '';
+  const current = live.length
+    ? live
         .map(
-          (r) => `<div class="row"><div class="ico">${esc(r.emoji)}</div><div class="t"><b>${esc(r.name)}</b><span>${esc(r.descr)} · ${fmt(r.cost)} pts · ${esc(r.grp)}${r.source === 'auto' ? ` · based on ${esc(n)}'s answers` : ''}</span></div>
-          <button class="buy${p.confirmDel === r.id ? ' sure' : ''}" data-pdel="${esc(r.id)}">${p.confirmDel === r.id ? 'Sure?' : 'Remove'}</button></div>`,
+          (r) => `<div class="row"><div class="ico">${esc(r.emoji)}</div><div class="t"><b>${esc(r.name)}</b><span>${esc(r.descr)} · ${fmt(r.cost)} pts · ${esc(r.grp)}${r.source === 'auto' ? ` · based on ${esc(n)}'s answers` : ''}</span></div>${del(r)}</div>`,
         )
         .join('')
     : `<p class="sub">You have not added any rewards for ${esc(n)} yet.</p>`;
-  return `<div>${head(`Rewards for ${esc(n)}`)}${current}</div>
+  return `${review}<div>${head(`Rewards for ${esc(n)}`)}${current}</div>
     <div class="card"><b>Add a reward for ${esc(n)}</b>
       <div class="listrow" style="margin-top:10px;grid-template-columns:64px 1fr"><input class="field" id="p-emoji" value="🎁" aria-label="Emoji" maxlength="4"><input class="field" id="p-name" placeholder="Name, for example Breakfast in bed" aria-label="Name"></div>
       <input class="field" id="p-desc" placeholder="Short description" aria-label="Description" style="margin-bottom:8px">
@@ -128,6 +141,15 @@ export async function partnerClick(el: HTMLElement): Promise<void> {
     const err = row ? await removeReward(row) : null;
     p.error = err ?? '';
     p.notice = err ? '' : 'Removed.';
+    return void (await loadPartner(true));
+  }
+  if (d.papprove) {
+    const id = d.papprove;
+    const name = val(`pe-name-${id}`).trim();
+    if (!name) { p.error = 'The reward needs a name.'; return redraw(); }
+    const err = await approveReward(id, { emoji: val(`pe-emoji-${id}`).trim() || '🎁', name, descr: val(`pe-desc-${id}`).trim(), cost: Math.max(10, Math.round(Number(val(`pe-cost-${id}`)) || 0)) });
+    p.error = err ?? '';
+    p.notice = err ? '' : `Approved. ${partnerName()} sees it in their shop next time the app opens.`;
     return void (await loadPartner(true));
   }
   if (d.act === 'p-add') {

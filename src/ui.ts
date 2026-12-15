@@ -18,6 +18,8 @@ export const ui: {
   celebration: { total: number; trophies: string[] } | null;
   showBackup: boolean;
   backupMsg: string;
+  acct: boolean;
+  acctMsg: string;
 } = {
   tab: 'tonight',
   buying: null,
@@ -27,6 +29,8 @@ export const ui: {
   celebration: null,
   showBackup: false,
   backupMsg: '',
+  acct: false,
+  acctMsg: '',
 };
 
 export const esc = (s: unknown) =>

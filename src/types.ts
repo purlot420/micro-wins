@@ -12,6 +12,8 @@ export interface Question {
   kind: Kind;
   /** Only shown to this person. Without it, both people get the question. */
   only?: Role;
+  /** Asked every evening. The others rotate. */
+  core?: boolean;
 }
 
 export interface Quest {

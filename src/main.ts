@@ -17,7 +17,7 @@ import { trophies } from './screens/trophies';
 import { us, isEmpty } from './screens/us';
 import { gate, loginForm } from './screens/gate';
 import { loadPartner, onPartnerChange, partnerClick, partnerName } from './screens/partner';
-import { adminSession, cachedRewards, checkReset, getRole, login, logout, refreshAdminRewards, setRole, startPlayer, syncIdeas } from './cloud';
+import { adminSession, cachedRewards, checkReset, createAccount, getRole, loginPlayer, logout, refreshAdminRewards, setRole, startPlayer, syncIdeas } from './cloud';
 import { sfx, setMusic, unlockAudio } from './fx/sound';
 import { haptic } from './fx/haptics';
 import { fitAll } from './fx/pixel';
@@ -40,6 +40,7 @@ let busy = false;
 let toastTimer: number | undefined;
 /** Which part of the app is showing: the who-are-you screen, Birk's sign-in, or the app itself (the same for both). */
 let mode: 'gate' | 'login' | 'play' = 'gate';
+let loginAs: Role = 'birk';
 
 function toast(msg: string) {
   const el = $('toast');
@@ -62,7 +63,7 @@ function render(opts: { animate?: boolean; keepScroll?: boolean } = {}) {
   const top = screen.scrollTop;
   document.body.dataset.mode = mode;
   if (mode !== 'play') {
-    screen.innerHTML = mode === 'gate' ? gate() : loginForm();
+    screen.innerHTML = mode === 'gate' ? gate() : loginForm(loginAs);
     screen.scrollTop = opts.keepScroll ? top : 0;
     $('nav').innerHTML = '';
     return;
@@ -161,11 +162,14 @@ document.addEventListener('click', (e) => {
   /* who is using the app */
   if (d.act === 'pick-lovisa') return void enterLovisa();
   if (d.act === 'pick-birk') return void enterBirk();
+  if (d.act === 'pick-lovisa-login') { loginAs = 'lovisa'; mode = 'login'; render(); $('login-email').focus(); return; }
+  if (d.act === 'acct-open') { ui.acct = !ui.acct; ui.acctMsg = ''; return render({ keepScroll: true, animate: false }); }
+  if (d.act === 'acct-save') return void saveAccount();
   if (d.act === 'gate-back') { mode = 'gate'; return render(); }
   if (d.act === 'logout') return void leaveAdmin();
   if (d.act === 'switch-user') { setRole(null); mode = 'gate'; return render(); }
   if (mode !== 'play') return;
-  if (d.act?.startsWith('p-') || d.pdel) return void partnerClick(el);
+  if (d.act?.startsWith('p-') || d.pdel || d.papprove) return void partnerClick(el);
   if (d.act?.startsWith('t-') || d.tpledge || d.tcancel || d.tdone) return void togetherClick(el).then((m) => { if (m) { sfx('quest_claim'); haptic('success'); toast(m); } });
 
   if (d.go) return go(d.go as Tab);
@@ -335,9 +339,22 @@ const enterLovisa = () => enterPlay('lovisa');
 async function enterBirk() {
   setRole('birk');
   if (await adminSession()) return void enterPlay('birk');
+  loginAs = 'birk';
   mode = 'login';
   render();
   $('login-email').focus();
+}
+
+async function saveAccount() {
+  const email = ($('acct-email') as HTMLInputElement).value.trim();
+  const pass = ($('acct-pass') as HTMLInputElement).value;
+  if (!email.includes('@') || pass.length < 6) { ui.acctMsg = 'Enter a real email and a password of at least 6 characters.'; return render({ keepScroll: true, animate: false }); }
+  ui.acctMsg = 'Saving…';
+  render({ keepScroll: true, animate: false });
+  const err = await createAccount(email, pass);
+  ui.acctMsg = err ?? '';
+  if (!err) { ui.acct = false; toast('Your sign-in is saved.'); }
+  render({ keepScroll: true, animate: false });
 }
 
 async function leaveAdmin() {
@@ -355,14 +372,14 @@ document.addEventListener('submit', async (e) => {
   btn.disabled = true;
   btn.textContent = 'Signing in…';
   out.textContent = '';
-  const err = await login(($('login-email') as HTMLInputElement).value, ($('login-pass') as HTMLInputElement).value);
+  const err = await loginPlayer(loginAs, ($('login-email') as HTMLInputElement).value, ($('login-pass') as HTMLInputElement).value);
   if (err) {
     out.textContent = err;
     btn.disabled = false;
     btn.textContent = 'Sign in';
     return;
   }
-  void enterPlay('birk');
+  void enterPlay(loginAs);
 });
 
 onTogetherChange(() => { if (mode === 'play' && ui.tab === 'together') render({ keepScroll: true, animate: false }); });

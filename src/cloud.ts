@@ -45,6 +45,7 @@ export interface RewardRow {
   for_who: string;
   added_by: string;
   source: string;
+  approved: boolean;
   created_at: string;
 }
 const toReward = (r: RewardRow): Reward => ({ id: `admin-${r.id}`, emoji: r.emoji, name: r.name, desc: r.descr, cost: r.cost, group: (r.grp as RewardGroup) || 'me', auto: r.source === 'auto' });
@@ -98,14 +99,16 @@ export async function startPlayer(role: Role): Promise<string | null> {
     const sess = data.session;
     if (role === 'lovisa') {
       // If Birk was signed in on this browser, switch to a fresh anonymous session for her.
-      if (sess && !sess.user.is_anonymous) await sb.auth.signOut();
+      if (sess && !sess.user.is_anonymous && (await isAdminUser())) await sb.auth.signOut();
       if (!(await sb.auth.getSession()).data.session) {
         const r = await sb.auth.signInAnonymously();
         if (r.error) return r.error.message;
       }
-    } else if (!sess || sess.user.is_anonymous) {
+    } else if (!(await adminSession())) {
       return 'Please sign in first.';
     }
+    const cur = (await sb.auth.getSession()).data.session?.user;
+    accountMail = cur && !cur.is_anonymous ? cur.email ?? null : null;
     signedIn = true;
     await checkReset();
     const uid = (await sb.auth.getUser()).data.user?.id;
@@ -137,7 +140,7 @@ export function cachedRewards() {
 /** Fetch the rewards your partner added for you. Falls back to the saved copy when offline. */
 export async function refreshAdminRewards(): Promise<boolean> {
   try {
-    const { data, error } = await sb.from('admin_rewards').select('*').eq('for_who', getRole() ?? 'lovisa').eq('removed', false).order('created_at');
+    const { data, error } = await sb.from('admin_rewards').select('*').eq('for_who', getRole() ?? 'lovisa').eq('removed', false).eq('approved', true).order('created_at');
     if (error || !data) return false;
     setAdminRewards((data as RewardRow[]).map(toReward));
     try {
@@ -152,9 +155,50 @@ export async function refreshAdminRewards(): Promise<boolean> {
 }
 
 /* ---------- Birk: sign in and manage ---------- */
+/** Is the signed-in person Birk? Decided by the database, so nobody can fake it. */
+export async function isAdminUser(): Promise<boolean> {
+  try {
+    const { data, error } = await sb.rpc('is_admin');
+    return !error && data === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function adminSession(): Promise<boolean> {
   const { data } = await sb.auth.getSession();
-  return !!data.session && !data.session.user.is_anonymous;
+  return !!data.session && !data.session.user.is_anonymous && (await isAdminUser());
+}
+
+/* ---------- Lovisa's own sign-in, so only she can open her account ---------- */
+let accountMail: string | null = null;
+export const getAccountEmail = () => accountMail;
+
+/** Turn her anonymous account into one with an email and password. Her points stay where they are. */
+export async function createAccount(email: string, password: string): Promise<string | null> {
+  try {
+    const { data, error } = await sb.auth.updateUser({ email: email.trim(), password });
+    if (error) return error.message;
+    const u = data.user;
+    if (u && !u.is_anonymous && u.email) {
+      accountMail = u.email;
+      return null;
+    }
+    return 'Check your email and tap the link to finish. Then sign in with it next time.';
+  } catch (e) {
+    return msg(e);
+  }
+}
+
+export async function loginPlayer(role: Role, email: string, password: string): Promise<string | null> {
+  const err = await login(email, password);
+  if (err) return err;
+  const admin = await isAdminUser();
+  if (admin !== (role === 'birk')) {
+    await sb.auth.signOut();
+    return role === 'birk' ? 'That account is not Birk.' : 'That is not a Lovisa account.';
+  }
+  return null;
 }
 
 export async function login(email: string, password: string): Promise<string | null> {
@@ -180,8 +224,8 @@ export interface PartnerSummary {
   life: number;
   history: { date: string; total: number }[];
   redeemed: Redeemed[];
-  week?: { key: string; yes: Record<string, number> };
-  prevWeek?: { key: string; yes: Record<string, number> };
+  week?: { key: string; yes: Record<string, number>; clean?: Record<string, number> };
+  prevWeek?: { key: string; yes: Record<string, number>; clean?: Record<string, number> };
 }
 
 /** What your partner shares: points per day and what they redeemed. */
@@ -226,6 +270,16 @@ export async function addRewardRow(r: { emoji: string; name: string; descr: stri
   }
 }
 
+/** Approve an idea, with any wording fixes, so it reaches your partner's shop. */
+export async function approveReward(id: string, edit: { emoji: string; name: string; descr: string; cost: number }): Promise<string | null> {
+  try {
+    const { error } = await sb.from('admin_rewards').update({ ...edit, approved: true }).eq('id', id);
+    return error ? error.message : null;
+  } catch (e) {
+    return msg(e);
+  }
+}
+
 export async function removeReward(row: RewardRow): Promise<string | null> {
   try {
     // Ideas made from answers are hidden, not deleted, so they are never made again.
@@ -236,7 +290,7 @@ export async function removeReward(row: RewardRow): Promise<string | null> {
   }
 }
 
-/** Turn your own answers into reward ideas. They show in your shop and your partner can hide ones that sound off. */
+/** Turn your own answers into reward ideas. They wait for your partner to read, fix and approve before they reach your shop. */
 export async function syncIdeas(): Promise<boolean> {
   const role = getRole();
   if (!role || !signedIn) return false;
@@ -248,7 +302,7 @@ export async function syncIdeas(): Promise<boolean> {
     const have = new Set((data ?? []).map((r) => r.idea_key as string));
     const rows = ideas
       .filter((i) => !have.has(i.id))
-      .map((i) => ({ emoji: i.emoji, name: i.name, descr: i.desc, cost: i.cost, grp: i.group, for_who: role, added_by: role, source: 'auto', idea_key: i.id }));
+      .map((i) => ({ emoji: i.emoji, name: i.name, descr: i.desc, cost: i.cost, grp: i.group, for_who: role, added_by: role, source: 'auto', approved: false, idea_key: i.id }));
     if (!rows.length) return false;
     const r = await sb.from('admin_rewards').upsert(rows, { onConflict: 'for_who,idea_key', ignoreDuplicates: true });
     return !r.error;

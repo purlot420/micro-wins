@@ -1,11 +1,11 @@
-import { activeQuestions } from '../state';
+import { allQuestions } from '../state';
 import { BONUS, BONUS_AT } from '../data/questions';
 import { art } from '../assets';
 import { esc, signed, ui } from '../ui';
 
 export function guide(): string {
   const w = ui.gfilter === 'win';
-  const rows = activeQuestions()
+  const rows = allQuestions()
     .filter((q) => (w ? q.kind === 'win' : q.kind === 'drain'))
     .map((q) => {
       const label = q.text.replace(/^Did you |\?$/g, '');
