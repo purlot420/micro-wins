@@ -66,7 +66,7 @@ These are normal pictures, not pixel scaled.
 | `trophy_archmage.png` | Archmage of Habits | 5,000 points |
 | `trophy_legend.png` | Legend of the Realm | 10,000 points |
 
-### 4. Quest icons, 18x18 (7 files)
+### 4. Quest icons, 18x18 (8 files)
 
 | File | Quest |
 | --- | --- |
@@ -74,6 +74,7 @@ These are normal pictures, not pixel scaled.
 | `quest_potion.png` | Potion Master (cook) |
 | `quest_bard.png` | Bard's Dance Break (dance) |
 | `quest_tales.png` | Keeper of Tales (read) |
+| `quest_knees.png` | Gentle Strength (knee exercises) |
 | `quest_unknown.png` | Path of the Unknown (new thing) |
 | `quest_xmas.png` | Christmas Countdown |
 | `quest_party.png` | Party Quest (together) |
@@ -103,7 +104,7 @@ These are normal pictures, not pixel scaled.
 
 Rewards you add in the admin page use an emoji for now. They have no art slot.
 
-Total: 20 + 7 + 6 + 7 + 18 = **58 pictures**.
+Total: 20 + 7 + 6 + 8 + 18 = **59 pictures**.
 
 ## Sounds to make
 
