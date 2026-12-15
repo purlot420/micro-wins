@@ -63,7 +63,7 @@ b { font-weight: 800; }
 .big-emoji { font-size: max(5.5px, calc(32px * var(--ts))); }
 
 .card { background: var(--surface2); border-radius: 20px; padding: 16px; }
-.btn { border: 0; border-radius: 16px; padding: 14px 16px; font-weight: 800; background: var(--accent); color: var(--accent-ink); width: 100%; font-size: max(5.5px, calc(10px * var(--ts))); }
+.btn { border: 0; border-radius: 16px; padding: 14px 16px; font-weight: 800; background: var(--accent); color: #ffffff; width: 100%; font-size: max(5.5px, calc(10px * var(--ts))); }
 .btn:active { transform: scale(0.97); }
 .btn.ghost { background: transparent; color: var(--accent); border: 2px solid var(--line); }
 .link { border: 0; background: none; color: var(--accent); font-weight: 800; font-size: max(5.5px, calc(9px * var(--ts))); padding: 4px; text-decoration: underline; }
@@ -191,4 +191,4 @@ body[data-mode='gate'] .nav, body[data-mode='login'] .nav, body[data-mode='admin
 img.art { image-rendering: pixelated; }
 
 /* soft shadow so boxes lift off the tiled background */
-.card, .row, .btn, .nav, .toast, .art-box { filter: drop-shadow(0 3px 0 rgba(0,0,0,.35)); }
+.card, .row, .nav, .toast, .art-box { filter: drop-shadow(0 3px 0 rgba(0,0,0,.35)); }
