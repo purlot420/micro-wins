@@ -1,5 +1,8 @@
 export type Kind = 'win' | 'drain';
 
+/** The two people who use the app. */
+export type Role = 'lovisa' | 'birk';
+
 export interface Question {
   id: string;
   emoji: string;
@@ -7,6 +10,8 @@ export interface Question {
   text: string;
   points: number;
   kind: Kind;
+  /** Only shown to this person. Without it, both people get the question. */
+  only?: Role;
 }
 
 export interface Quest {
@@ -19,6 +24,8 @@ export interface Quest {
   reward: number;
   /** Question id that fills this quest automatically. Without it, the quest is logged by hand. */
   question?: string;
+  /** Only shown to this person. */
+  only?: Role;
 }
 
 export type RewardGroup = 'me' | 'us' | 'big' | 'xmas';

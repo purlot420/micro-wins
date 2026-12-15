@@ -1,10 +1,19 @@
-import type { Answers, Part, Quest, Reward, RewardIdea, Trophy } from './types';
+import type { Answers, Part, Quest, Reward, RewardIdea, Role, Trophy } from './types';
 import { QUESTIONS, BONUS, BONUS_AT } from './data/questions';
 import { QUESTS, XMAS_FROM, XMAS_UNTIL } from './data/quests';
 import { REWARDS } from './data/rewards';
 import { TROPHIES } from './data/trophies';
 
-const KEY = 'microwins:v1';
+/** Each person has their own saved data on a phone. Lovisa keeps the original key. */
+let KEY = 'microwins:v1';
+export let player: Role = 'lovisa';
+/** Switch to this person's saved data on this phone. */
+export function setPlayer(r: Role) {
+  player = r;
+  KEY = r === 'birk' ? 'microwins:v1:birk' : 'microwins:v1';
+  S = fresh();
+  load();
+}
 
 export interface Redeemed {
   id: string;
@@ -147,12 +156,17 @@ export function streakNow(): number {
 export function activeQuestions() {
   const off = S.setup.answers.me_drain as Record<string, boolean> | undefined;
   const map: Record<string, string> = { ff: 'Fast food', soda: 'Sugary drinks', late: 'Late snacks' };
-  return QUESTIONS.filter((q) => !(q.id in map) || !off || off[map[q.id]] !== false);
+  return QUESTIONS.filter((q) => (!q.only || q.only === player) && (!(q.id in map) || !off || off[map[q.id]] !== false));
 }
 
-export const allRewards = (): Reward[] => [...REWARDS, ...S.extraRewards, ...adminRewards];
+/** The built-in shop is written for Lovisa. Birk's shop is the rewards Lovisa adds for him. */
+export const allRewards = (): Reward[] => [...(player === 'lovisa' ? REWARDS : []), ...S.extraRewards, ...adminRewards];
+
+/** What the other person can see of your days: points per day and what you redeemed. Never your answers. */
+export const summary = () => ({ streak: streakNow(), wallet: S.wallet, life: S.life, history: S.history.slice(-14), redeemed: S.redeemed.slice(0, 20) });
 
 export function questActive(q: Quest): boolean {
+  if (q.only && q.only !== player) return false;
   if (q.tag !== 'seasonal') return true;
   const d = now();
   const y = d.getFullYear();

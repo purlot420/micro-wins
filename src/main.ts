@@ -1,6 +1,6 @@
 import './style.css';
 import {
-  S, load, save, rollover, activeQuestions, answer, back, restartDay, collect, logQuest, claimQuest, redeem,
+  S, setPlayer, save, rollover, activeQuestions, answer, back, restartDay, collect, logQuest, claimQuest, redeem,
   markEnjoyed, setAnswer, finishPart, setSetting, exportBackup, importBackup, resetAll,
   streakNow, todayKey, allRewards, claimable,
 } from './state';
@@ -15,14 +15,14 @@ import { rewards } from './screens/rewards';
 import { trophies } from './screens/trophies';
 import { us, isEmpty } from './screens/us';
 import { gate, loginForm } from './screens/gate';
-import { admin, adminClick, loadAdmin, onAdminChange } from './screens/admin';
-import { adminSession, cachedRewards, checkReset, getRole, login, logout, refreshAdminRewards, setRole, startLovisa } from './cloud';
+import { loadPartner, onPartnerChange, partnerClick, partnerName } from './screens/partner';
+import { adminSession, cachedRewards, checkReset, getRole, login, logout, refreshAdminRewards, setRole, startPlayer } from './cloud';
 import { sfx, setMusic, unlockAudio } from './fx/sound';
 import { haptic } from './fx/haptics';
 import { fitAll } from './fx/pixel';
 import { applyBackgrounds, applyFrames } from './frames';
 import { enter, pop, countUp, burst, burstFrom, bounceIn } from './fx/tween';
-import type { Part } from './types';
+import type { Part, Role } from './types';
 
 const $ = (id: string) => document.getElementById(id)!;
 const VIEWS: Record<Tab, () => string> = { tonight, quests, guide, rewards, trophies, us };
@@ -37,8 +37,8 @@ const TABS: [Tab, string, string][] = [
 
 let busy = false;
 let toastTimer: number | undefined;
-/** Which part of the app is showing: the who-are-you screen, Birk's sign-in, Lovisa's app, or the admin page. */
-let mode: 'gate' | 'login' | 'lovisa' | 'admin' = 'gate';
+/** Which part of the app is showing: the who-are-you screen, Birk's sign-in, or the app itself (the same for both). */
+let mode: 'gate' | 'login' | 'play' = 'gate';
 
 function toast(msg: string) {
   const el = $('toast');
@@ -52,7 +52,7 @@ function header() {
   $('wallet').textContent = String(S.wallet);
   $('streak').textContent = String(streakNow());
   const name = (S.setup.answers.me_name as string | undefined)?.trim();
-  $('hello').textContent = `Hi ${name || 'Lovisa'}!`;
+  $('hello').textContent = `Hi ${name || (getRole() === 'birk' ? 'Birk' : 'Lovisa')}!`;
   $('dateline').textContent = new Date(todayKey().replace(/-/g, '/')).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
 }
 
@@ -60,14 +60,10 @@ function render(opts: { animate?: boolean; keepScroll?: boolean } = {}) {
   const screen = $('screen');
   const top = screen.scrollTop;
   document.body.dataset.mode = mode;
-  if (mode !== 'lovisa') {
-    screen.innerHTML = mode === 'gate' ? gate() : mode === 'login' ? loginForm() : admin();
+  if (mode !== 'play') {
+    screen.innerHTML = mode === 'gate' ? gate() : loginForm();
     screen.scrollTop = opts.keepScroll ? top : 0;
     $('nav').innerHTML = '';
-    if (mode === 'admin') {
-      $('hello').textContent = 'Hi Birk!';
-      $('dateline').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-    }
     return;
   }
   header();
@@ -84,6 +80,7 @@ function render(opts: { animate?: boolean; keepScroll?: boolean } = {}) {
 
 function go(tab: Tab) {
   ui.tab = tab;
+  if (tab === 'us') void loadPartner();
   ui.buying = null;
   ui.wiz = null;
   sfx('tab_switch');
@@ -147,7 +144,7 @@ function wizNext() {
   sfx('quest_claim');
   haptic('success');
   render();
-  if (!back) toast('All set. Birk can now pick rewards for you.');
+  if (!back) toast(`All set. ${partnerName()} can now pick rewards for you.`);
 }
 
 /* ---------- clicks ---------- */
@@ -164,8 +161,8 @@ document.addEventListener('click', (e) => {
   if (d.act === 'gate-back') { mode = 'gate'; return render(); }
   if (d.act === 'logout') return void leaveAdmin();
   if (d.act === 'switch-user') { setRole(null); mode = 'gate'; return render(); }
-  if (mode === 'admin') return void adminClick(el);
-  if (mode !== 'lovisa') return;
+  if (mode !== 'play') return;
+  if (d.act?.startsWith('p-') || d.pdel) return void partnerClick(el);
 
   if (d.go) return go(d.go as Tab);
   if (d.ans) return onAnswer(el, d.ans as 'yes' | 'no');
@@ -306,29 +303,29 @@ function firstRun() {
   ui.wiz = { part: 'her', i: Math.max(0, firstOpen) };
 }
 
-async function enterLovisa() {
-  setRole('lovisa');
+async function enterPlay(role: Role) {
+  setRole(role);
+  setPlayer(role);
+  cachedRewards();
   $('screen').innerHTML = '<p class="sub center">Opening…</p>';
-  // Wait briefly for her saved data from the cloud, but never block her if the network is slow.
-  const err = await Promise.race([startLovisa(), sleep(4000).then(() => null)]);
-  mode = 'lovisa';
+  // Wait briefly for your saved data from the cloud, but never block you if the network is slow.
+  const err = await Promise.race([startPlayer(role), sleep(4000).then(() => null)]);
+  mode = 'play';
   firstRun();
   render();
   if (err) toast('Could not reach the cloud. Your progress is saved on this phone for now.');
-  void refreshAdminRewards().then((ok) => { if (ok && mode === 'lovisa' && !ui.wiz) render({ keepScroll: true, animate: false }); });
+  void refreshAdminRewards().then((ok) => { if (ok && mode === 'play' && !ui.wiz) render({ keepScroll: true, animate: false }); });
+  void loadPartner(true);
 }
+
+const enterLovisa = () => enterPlay('lovisa');
 
 async function enterBirk() {
   setRole('birk');
-  if (await adminSession()) {
-    mode = 'admin';
-    render();
-    void loadAdmin();
-  } else {
-    mode = 'login';
-    render();
-    $('login-email').focus();
-  }
+  if (await adminSession()) return void enterPlay('birk');
+  mode = 'login';
+  render();
+  $('login-email').focus();
 }
 
 async function leaveAdmin() {
@@ -353,16 +350,14 @@ document.addEventListener('submit', async (e) => {
     btn.textContent = 'Sign in';
     return;
   }
-  mode = 'admin';
-  render();
-  void loadAdmin();
+  void enterPlay('birk');
 });
 
-onAdminChange(() => { if (mode === 'admin') render({ keepScroll: true, animate: false }); });
+onPartnerChange(() => { if (mode === 'play' && ui.tab === 'us' && !ui.wiz) render({ keepScroll: true, animate: false }); });
 
 /* ---------- boot ---------- */
 function boot() {
-  load();
+  setPlayer(getRole() ?? 'lovisa');
   cachedRewards();
   applyFrames();
   applyBackgrounds();
@@ -375,7 +370,7 @@ function boot() {
   if (role === 'lovisa') void enterLovisa();
   else if (role === 'birk') void enterBirk();
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden || mode !== 'lovisa') return;
+    if (document.hidden || mode !== 'play') return;
     void checkReset().then((wiped) => {
       if (!wiped) return;
       firstRun();
@@ -384,7 +379,8 @@ function boot() {
     });
     rollover();
     render({ animate: false, keepScroll: true });
-    void refreshAdminRewards().then((ok) => { if (ok && mode === 'lovisa' && !ui.wiz) render({ animate: false, keepScroll: true }); });
+    void refreshAdminRewards().then((ok) => { if (ok && mode === 'play' && !ui.wiz) render({ animate: false, keepScroll: true }); });
+    void loadPartner();
   });
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});

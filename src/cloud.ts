@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
-import type { Reward, RewardGroup } from './types';
-import { S, adoptRemote, onSave, resetAll, setAdminRewards } from './state';
+import type { Reward, RewardGroup, Role } from './types';
+import { S, adoptRemote, onSave, resetAll, setAdminRewards, summary, type Redeemed } from './state';
 
 /* Both values are meant to be public. Row-level rules in Supabase decide who can read or write what. */
 const URL = 'https://xhqqorfgwfziobfdepoz.supabase.co';
@@ -8,9 +8,11 @@ const KEY = 'sb_publishable_hxK-fe1v8XTaabitusXW2A_2EC-PMJz';
 
 export const sb = createClient(URL, KEY, { auth: { persistSession: true, autoRefreshToken: true } });
 
-export type Role = 'lovisa' | 'birk';
+export type { Role };
+export const otherOf = (r: Role | null): Role => (r === 'birk' ? 'lovisa' : 'birk');
 const ROLE_KEY = 'microwins:role';
 const REWARD_CACHE = 'microwins:adminrewards';
+const cacheKey = () => (getRole() === 'birk' ? `${REWARD_CACHE}:birk` : REWARD_CACHE);
 
 export const getRole = (): Role | null => {
   try {
@@ -31,7 +33,7 @@ export const setRole = (r: Role | null) => {
 
 const msg = (e: unknown) => (e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : 'Something went wrong.');
 
-/* ---------- Lovisa: anonymous session, sync her data, read Birk's rewards ---------- */
+/* ---------- Both players: sync your own data, read the rewards your partner added for you ---------- */
 export interface RewardRow {
   id: string;
   emoji: string;
@@ -39,6 +41,8 @@ export interface RewardRow {
   descr: string;
   cost: number;
   grp: string;
+  for_who: string;
+  added_by: string;
   created_at: string;
 }
 const toReward = (r: RewardRow): Reward => ({ id: `admin-${r.id}`, emoji: r.emoji, name: r.name, desc: r.descr, cost: r.cost, group: (r.grp as RewardGroup) || 'me' });
@@ -50,7 +54,10 @@ async function pushNow() {
   if (!signedIn) return;
   const { data: u } = await sb.auth.getUser();
   if (!u.user) return;
-  await sb.from('player_state').upsert({ user_id: u.user.id, data: S, updated_at: new Date().toISOString() });
+  const who = getRole();
+  const at = new Date().toISOString();
+  await sb.from('player_state').upsert({ user_id: u.user.id, who, data: S, updated_at: at });
+  if (who) await sb.from('player_summary').upsert({ who, summary: summary(), updated_at: at });
 }
 
 const RESET_SEEN = 'microwins:resetseen';
@@ -60,6 +67,7 @@ const RESET_SEEN = 'microwins:resetseen';
  * When her app sees a reset time it has not handled yet, it erases its own data too. Returns true if it did.
  */
 export async function checkReset(): Promise<boolean> {
+  if (getRole() !== 'lovisa') return false;
   try {
     const { data, error } = await sb.from('app_control').select('reset_at').eq('id', 1).maybeSingle();
     if (error) return false;
@@ -81,14 +89,20 @@ export async function checkReset(): Promise<boolean> {
   }
 }
 
-export async function startLovisa(): Promise<string | null> {
+export async function startPlayer(role: Role): Promise<string | null> {
   try {
+    signedIn = false;
     const { data } = await sb.auth.getSession();
-    // If Birk was signed in on this browser, switch to a fresh anonymous session for her.
-    if (data.session && !data.session.user.is_anonymous) await sb.auth.signOut();
-    if (!(await sb.auth.getSession()).data.session) {
-      const r = await sb.auth.signInAnonymously();
-      if (r.error) return r.error.message;
+    const sess = data.session;
+    if (role === 'lovisa') {
+      // If Birk was signed in on this browser, switch to a fresh anonymous session for her.
+      if (sess && !sess.user.is_anonymous) await sb.auth.signOut();
+      if (!(await sb.auth.getSession()).data.session) {
+        const r = await sb.auth.signInAnonymously();
+        if (r.error) return r.error.message;
+      }
+    } else if (!sess || sess.user.is_anonymous) {
+      return 'Please sign in first.';
     }
     signedIn = true;
     await checkReset();
@@ -111,21 +125,21 @@ export async function startLovisa(): Promise<string | null> {
 
 export function cachedRewards() {
   try {
-    const raw = localStorage.getItem(REWARD_CACHE);
+    const raw = localStorage.getItem(cacheKey());
     if (raw) setAdminRewards((JSON.parse(raw) as RewardRow[]).map(toReward));
   } catch {
     /* ignore */
   }
 }
 
-/** Fetch rewards Birk added. Falls back to the saved copy when offline. */
+/** Fetch the rewards your partner added for you. Falls back to the saved copy when offline. */
 export async function refreshAdminRewards(): Promise<boolean> {
   try {
-    const { data, error } = await sb.from('admin_rewards').select('*').order('created_at');
+    const { data, error } = await sb.from('admin_rewards').select('*').eq('for_who', getRole() ?? 'lovisa').order('created_at');
     if (error || !data) return false;
     setAdminRewards((data as RewardRow[]).map(toReward));
     try {
-      localStorage.setItem(REWARD_CACHE, JSON.stringify(data));
+      localStorage.setItem(cacheKey(), JSON.stringify(data));
     } catch {
       /* ignore */
     }
@@ -158,37 +172,42 @@ export async function logout() {
   }
 }
 
-export interface PlayerRow {
-  user_id: string;
-  updated_at: string;
-  data: import('./state').State;
+export interface PartnerSummary {
+  streak: number;
+  wallet: number;
+  life: number;
+  history: { date: string; total: number }[];
+  redeemed: Redeemed[];
 }
 
-export async function fetchPlayers(): Promise<{ rows: PlayerRow[]; error: string | null }> {
+/** What your partner shares: points per day and what they redeemed. */
+export async function fetchPartnerSummary(): Promise<{ summary: PartnerSummary | null; updatedAt: string; error: string | null }> {
   try {
-    const { data, error } = await sb.from('player_state').select('*').order('updated_at', { ascending: false });
-    return { rows: (data as PlayerRow[]) ?? [], error: error ? error.message : null };
+    const { data, error } = await sb.from('player_summary').select('summary, updated_at').eq('who', otherOf(getRole())).maybeSingle();
+    return { summary: (data?.summary as PartnerSummary) ?? null, updatedAt: data?.updated_at ?? '', error: error ? error.message : null };
   } catch (e) {
-    return { rows: [], error: msg(e) };
+    return { summary: null, updatedAt: '', error: msg(e) };
   }
 }
 
+/** The rewards you have added for your partner. */
 export async function fetchRewardRows(): Promise<{ rows: RewardRow[]; error: string | null }> {
   try {
-    const { data, error } = await sb.from('admin_rewards').select('*').order('created_at');
+    const { data, error } = await sb.from('admin_rewards').select('*').eq('for_who', otherOf(getRole())).order('created_at');
     return { rows: (data as RewardRow[]) ?? [], error: error ? error.message : null };
   } catch (e) {
     return { rows: [], error: msg(e) };
   }
 }
 
-/** Erase her saved data in the cloud and tell her phone to erase its copy next time it opens. */
 export async function wipeAll(): Promise<string | null> {
   try {
     const a = await sb.from('app_control').upsert({ id: 1, reset_at: new Date().toISOString() });
     if (a.error) return a.error.message;
-    const b = await sb.from('player_state').delete().neq('user_id', '00000000-0000-0000-0000-000000000000');
-    return b.error ? b.error.message : null;
+    const b = await sb.from('player_state').delete().or('who.is.null,who.eq.lovisa');
+    if (b.error) return b.error.message;
+    const c = await sb.from('player_summary').delete().eq('who', 'lovisa');
+    return c.error ? c.error.message : null;
   } catch (e) {
     return msg(e);
   }
@@ -196,7 +215,7 @@ export async function wipeAll(): Promise<string | null> {
 
 export async function addRewardRow(r: { emoji: string; name: string; descr: string; cost: number; grp: string }): Promise<string | null> {
   try {
-    const { error } = await sb.from('admin_rewards').insert(r);
+    const { error } = await sb.from('admin_rewards').insert({ ...r, for_who: otherOf(getRole()), added_by: getRole() });
     return error ? error.message : null;
   } catch (e) {
     return msg(e);

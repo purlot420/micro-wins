@@ -17,7 +17,7 @@ export const QUESTIONS: Question[] = [
   { id: 'new', emoji: '🗺️', cat: 'Mind', text: 'Did you try something new today?', points: 10, kind: 'win' },
   { id: 'late', emoji: '🍪', cat: 'Drain', text: 'Did you snack late at night?', points: -3, kind: 'drain' },
   { id: 'out', emoji: '🌤️', cat: 'Move', text: 'Did you get 10 minutes of fresh air?', points: 6, kind: 'win' },
-  { id: 'knee', emoji: '🦵', cat: 'Move', text: 'Did you do your gentle knee exercises?', points: 8, kind: 'win' },
+  { id: 'knee', emoji: '🦵', cat: 'Move', text: 'Did you do your gentle knee exercises?', points: 8, kind: 'win', only: 'lovisa' },
   { id: 'calm', emoji: '🧘', cat: 'Calm', text: 'Did you do something calming, like stretching, a bath or breathing?', points: 8, kind: 'win' },
   { id: 'music', emoji: '🎧', cat: 'Calm', text: 'Did you listen to music you love?', points: 4, kind: 'win' },
   { id: 'friend', emoji: '💬', cat: 'Care', text: 'Did you talk to someone who makes you feel good?', points: 5, kind: 'win' },

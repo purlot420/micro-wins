@@ -4,6 +4,7 @@ import { PART_INFO, STEPS, stepsFor } from '../data/setup';
 import { suggestRewards } from '../data/suggest';
 import { art } from '../assets';
 import { esc, fmt, ui } from '../ui';
+import { partner, partnerName } from './partner';
 
 const PARTS: Part[] = ['her'];
 const SWATCHES = ['#6B4DF5', '#E8566F', '#16A97F', '#FFB52E', '#2D9CDB', '#D6609F'];
@@ -32,8 +33,8 @@ export function us(): string {
       <div class="bar" style="margin-top:8px"><i style="width:${Math.round((n / total) * 100)}%"></i></div><span class="sub">${n} of ${total} answered${done ? ' · done' : ''}</span></div>
       <button class="buy sure" data-wiz="${p}">${label}</button></div>`;
   }).join('');
-  return `<div><h2>Make it ours</h2><p class="sub">Answer a few questions and Birk can fill the shop with things you love. He can see your answers and progress. Change any answer later.</p></div>
-    ${cards}${settings()}`;
+  return `<div><h2>Make it ours</h2><p class="sub">Answer a few questions so ${esc(partnerName())} can pick rewards you will love. ${esc(partnerName())} never sees your answers. Change any answer later.</p></div>
+    ${cards}${partner()}${settings()}`;
 }
 
 function settings(): string {
